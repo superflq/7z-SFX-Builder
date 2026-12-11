@@ -83,8 +83,8 @@ def main():
     TR.set_lang("en")
     check("TR.set_lang(en) 关键键英文",
           TR("tab_main") == "Main" and TR("tb_makesfx") == "Create SFX"
-          and TR("tab_output") == "Output",
-          f'{TR("tab_main")}/{TR("tb_makesfx")}')
+          and TR("tab_output") == "Config Script",
+          f'{TR("tab_main")}/{TR("tb_makesfx")}/{TR("tab_output")}')
     TR.set_lang("zh")
     check("TR.set_lang(zh) 回中文",
           TR("tab_main") == "主菜单" and TR("tb_makesfx") == "生成自解压文件")

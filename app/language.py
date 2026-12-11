@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.1.0.0 (Python 版)",
+        "app_title": "7z SFX Builder v3.1.0.1 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -252,7 +252,7 @@ LANG = {
         "msg_saved_ok": "已保存至： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.1.0.0 (Python Edition)",
+        "app_title": "7z SFX Builder v3.1.0.1 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
@@ -443,8 +443,8 @@ LANG = {
         "ph_masks": "x64:/x86: platform prefix supported, e.g. x64:*_x64.sfx",
 
         "validate_title": "Config validation",
-        "validate_blocked": "The config has the following problems and cannot be built://n//n{}",
-        "validate_warnings": "The config has the following warnings://n//n{}//n//nContinue building?",
+        "validate_blocked": "The config has the following problems and cannot be built:\n\n{}",
+        "validate_warnings": "The config has the following warnings:\n\n{}\n\nContinue building?",
         "continue_build": "Continue",
         "var_insert_tip": "Insert module variable",
         "var_t_desc": "Full path of extraction target",
@@ -458,7 +458,7 @@ LANG = {
 
         "preset_export": "Export...", "preset_import": "Import...",
         "preset_share_tip": "Sharing: export a preset as a .sfxpreset file for others to import; share a full project template by saving it as a .cfg (with 7zSFXBuilder_* lines) via Save As.",
-        "preset_exported": "Exported to://n{}",
+        "preset_exported": "Exported to:\n{}",
         "preset_bad_file": "Not a valid preset sharing file.",
         "preset_imported": "Imported preset",
         "preset_imported_done": "Preset \"{}\" imported.",

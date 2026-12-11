@@ -9,12 +9,13 @@ from __future__ import annotations
 import os
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QAction, QIcon
+from PySide6.QtGui import QAction, QFont, QIcon
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QFormLayout, QGridLayout,
-    QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
-    QMenu, QMessageBox, QPlainTextEdit, QPushButton, QRadioButton, QSpinBox,
-    QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget,
+    QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout,
+    QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QListWidget, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QRadioButton,
+    QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QToolButton,
+    QVBoxLayout, QWidget,
 )
 
 from app.config_builder import (
@@ -60,13 +61,27 @@ def _quote_item(quote: bool) -> QTableWidgetItem:
 
 
 class TabMain(BaseTab):
-    """主菜单页。"""
+    """主菜单页。
+
+    内容较多，包一层 QScrollArea：窗口高度不足时出现纵向滚动条，
+    控件始终保持自然尺寸不被挤压（与「自解压文件」页同一排版策略）。
+    """
 
     def __init__(self, project=None, parent=None):
         super().__init__(project, parent)
         root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        body = QWidget()
+        scroll.setWidget(body)
+        root.addWidget(scroll, 1)
+        root = QVBoxLayout(body)
         root.setContentsMargins(12, 12, 12, 12)
-        root.setSpacing(12)
+        root.setSpacing(10)
 
         # 替换模式 / 安装模式 两组单选
         modes = QHBoxLayout()
@@ -613,32 +628,49 @@ class TabSfxFile(BaseTab):
       ① 自解压文件输出路径（运行测试 / 打开主路径 / 浏览——可改输出目录与文件名）
       ② 7z 解压文件（压缩文件的修改 / 打开主路径 / 浏览替换）
       ③ 自解压模块（sfx 信息展示 / 打开主路径 / 浏览替换）
-      ④ 自解压文件图标（打开主路径 / 浏览替换；右下角实时预览当前图标）
-    - 待打包文件 / 底部三个动作按钮 / 固定的当前配置脚本行
+      ④ 自解压文件图标（打开主路径 / 浏览替换；实时预览当前图标）
+    - 待打包文件 / 三个动作按钮 / 固定的当前配置脚本行
+    排版规约：每个条目为「标题+勾选框同行 / 说明 / 输入行」三段结构，全部放进
+    QScrollArea——窗口高度不足时不挤压输入框，而是出现滚动条。
     """
 
     make_requested = Signal()
     ext_cfg_changed = Signal(str)   # 选择外部配置文件后通知主窗口重置「配置脚本」
 
+    # 每个条目：标题+勾选框 / 说明 / 输入行 三段结构
     def __init__(self, project=None, parent=None):
         super().__init__(project, parent)
+        self._suppress_ext = False
         root = QVBoxLayout(self)
-        root.setContentsMargins(12, 12, 12, 12)
-        root.setSpacing(10)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        # 外层滚动区：内容不足时完全隐藏滚动条，尺寸富余时不失配
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        body = QWidget()
+        scroll.setWidget(body)
+        root.addWidget(scroll, 1)
+        col = QVBoxLayout(body)
+        col.setContentsMargins(12, 12, 12, 10)
+        col.setSpacing(10)
 
         # ---------- 配置文件 ----------
         cfg_head = QHBoxLayout()
         cfg_head.addWidget(QLabel(TR("lbl_cfgfile")))
+        cfg_head.addSpacing(12)
         self.chk_extcfg = QCheckBox(TR("chk_use_extcfg"))
         self._hook(self.chk_extcfg.toggled)
         cfg_head.addWidget(self.chk_extcfg)
         cfg_head.addStretch(1)
-        root.addLayout(cfg_head)
-        root.addWidget(self._desc_label("desc_extcfg"))
+        col.addLayout(cfg_head)
+        col.addWidget(self._desc_label("desc_extcfg"))
         self.inp_cfg, cfg_btns = self._make_path_row(
-            root, filters=TR("filter_ini"), buttons=("folder_open", "swap"))
+            col, filters=TR("filter_ini"), buttons=("folder_open", "swap"))
         self.inp_cfg.setEnabled(False)
-        self.chk_extcfg.toggled.connect(self.inp_cfg.setEnabled)
+        self.chk_extcfg.toggled.connect(self._on_extcfg_toggled)
         self.inp_cfg.textChanged.connect(self._on_ext_cfg_changed)
         cfg_btns["folder_open"].clicked.connect(
             lambda: self._open_dir_of(self.inp_cfg.text()))
@@ -646,6 +678,7 @@ class TabSfxFile(BaseTab):
         # ---------- 自解压文件组 ----------
         grp = QGroupBox(TR("grp_sfxfile"))
         form = QVBoxLayout(grp)
+        form.setContentsMargins(12, 6, 12, 10)
         form.setSpacing(8)
 
         def _check_box():
@@ -657,6 +690,7 @@ class TabSfxFile(BaseTab):
         lbl1 = self._header_row(form, "lbl_sfxpath")
         self.chk_name = _check_box()
         lbl1.addWidget(self.chk_name)
+        lbl1.addStretch(1)
         form.addWidget(self._desc_label("desc_sfxname"))
         self.inp_name, btns_name = self._make_path_row(
             form, mode="save", filters=TR("filter_exe"),
@@ -669,6 +703,7 @@ class TabSfxFile(BaseTab):
         lbl2 = self._header_row(form, "lbl_archive")
         self.chk_arc = _check_box()
         lbl2.addWidget(self.chk_arc)
+        lbl2.addStretch(1)
         form.addWidget(self._desc_label("desc_archive"))
         self.inp_arc, btns_arc = self._make_path_row(
             form, filters=TR("filter_7z"),
@@ -681,6 +716,7 @@ class TabSfxFile(BaseTab):
         lbl3 = self._header_row(form, "lbl_sfxmod")
         self.chk_mod = _check_box()
         lbl3.addWidget(self.chk_mod)
+        lbl3.addStretch(1)
         form.addWidget(self._desc_label("desc_module"))
         self.inp_mod, btns_mod = self._make_path_row(
             form, filters=TR("filter_sfx"),
@@ -693,6 +729,7 @@ class TabSfxFile(BaseTab):
         lbl4 = self._header_row(form, "lbl_sfxicon")
         self.chk_icon = _check_box()
         lbl4.addWidget(self.chk_icon)
+        lbl4.addStretch(1)
         form.addWidget(self._desc_label("desc_icon"))
         icon_row = QHBoxLayout()
         self.inp_icon = QLineEdit()
@@ -706,21 +743,22 @@ class TabSfxFile(BaseTab):
             lambda: self._browse_into(self.inp_icon, TR("filter_ico")))
         icon_row.addWidget(btn_icon_open)
         icon_row.addWidget(btn_icon_browse)
-        # 右下角图标预览
         self.icon_preview = QLabel()
-        self.icon_preview.setFixedSize(40, 40)
+        self.icon_preview.setFixedSize(32, 32)
         self.icon_preview.setAlignment(Qt.AlignCenter)
+        self.icon_preview.setObjectName("iconPreview")
         icon_row.addWidget(self.icon_preview)
         form.addLayout(icon_row)
         self.inp_icon.textChanged.connect(self._update_icon_preview)
-        root.addWidget(grp)
+        col.addWidget(grp)
 
         # ---------- 待打包文件 ----------
         grp_files = QGroupBox(TR("grp_files_to_archive"))
         gf_lay = QVBoxLayout(grp_files)
+        gf_lay.setContentsMargins(12, 6, 12, 10)
         self.list_files = QListWidget()
         self.list_files.setSelectionMode(QAbstractItemView.ExtendedSelection)
-        gf_lay.addWidget(self.list_files)
+        gf_lay.addWidget(self.list_files, 1)
         file_btn_row = QHBoxLayout()
         for key, slot in (("btn_add_files", self.on_add_files),
                           ("btn_add_folder", self.on_add_folder),
@@ -729,10 +767,14 @@ class TabSfxFile(BaseTab):
             btn = QPushButton(TR(key))
             btn.clicked.connect(slot)
             file_btn_row.addWidget(btn)
+        file_btn_row.addStretch(1)
         gf_lay.addLayout(file_btn_row)
-        root.addWidget(grp_files)
+        col.addWidget(grp_files, 1)
 
-        # ---------- 动作按钮 ----------
+        # ---------- 动作按钮 + 当前配置脚本（不随滚动，固定在底部） ----------
+        fixed = QVBoxLayout()
+        fixed.setContentsMargins(12, 6, 12, 10)
+        fixed.setSpacing(8)
         btn_row = QHBoxLayout()
         btn_opts = QPushButton(TR("btn_sfx_options"))
         btn_opts.setIcon(get_icon("options", 16))
@@ -742,20 +784,23 @@ class TabSfxFile(BaseTab):
         btn_ver.clicked.connect(self.on_edit_version)
         btn_make = QPushButton(TR("btn_make_sfx"))
         btn_make.setObjectName("primary")
+        btn_make.setMinimumWidth(160)
+        btn_make.setMinimumHeight(34)
         # 生成 SFX 用醒目的独立图标（package：立体箱体 + 提取箭头，加粗描边）
-        btn_make.setIcon(get_icon("package", 22))
-        btn_make.setIconSize(QSize(22, 22))
+        btn_make.setIcon(get_icon("package", 20))
+        btn_make.setIconSize(QSize(20, 20))
         btn_make.clicked.connect(self.make_requested.emit)
         btn_row.addWidget(btn_opts)
         btn_row.addWidget(btn_ver)
         btn_row.addStretch(1)
         btn_row.addWidget(btn_make)
-        root.addLayout(btn_row)
+        fixed.addLayout(btn_row)
 
-        # ---------- 当前配置脚本（固定底部行） ----------
-        root.addWidget(self._desc_label("desc_cfgscript", indent=0))
+        fixed.addWidget(self._desc_label("desc_cfgscript", indent=0))
         bottom = QHBoxLayout()
-        bottom.addWidget(QLabel(TR("lbl_cfgscript")))
+        lbl_cs = QLabel(TR("lbl_cfgscript"))
+        lbl_cs.setAlignment(Qt.AlignLeading | Qt.AlignVCenter)
+        bottom.addWidget(lbl_cs)
         self.inp_cfgscript = QLineEdit()
         self.inp_cfgscript.setReadOnly(True)
         bottom.addWidget(self.inp_cfgscript, 1)
@@ -766,23 +811,29 @@ class TabSfxFile(BaseTab):
         btn_cs_swap.clicked.connect(self.on_replace_cfgscript)
         bottom.addWidget(btn_cs_open)
         bottom.addWidget(btn_cs_swap)
-        root.addLayout(bottom)
+        fixed.addLayout(bottom)
+        root.addLayout(fixed)
 
     # ------------------------------------------------------------------
     # 行构建辅助
     # ------------------------------------------------------------------
     def _header_row(self, form: QVBoxLayout, label_key: str) -> QHBoxLayout:
+        """标题行：加粗黑色标题（对齐原版样式），勾选框由调用方追加。"""
         row = QHBoxLayout()
-        row.addWidget(QLabel(TR(label_key)))
-        row.addStretch(1)
+        lbl = QLabel(TR(label_key))
+        f = lbl.font()
+        f.setBold(True)
+        lbl.setFont(f)
+        row.addWidget(lbl)
+        row.addSpacing(10)
         form.addLayout(row)
         return row
 
-    def _desc_label(self, key: str, indent: int = 16) -> QLabel:
+    def _desc_label(self, key: str, indent: int = 0) -> QLabel:
         lbl = QLabel(TR(key))
         lbl.setContentsMargins(indent, 0, 0, 0)
         lbl.setWordWrap(True)
-        lbl.setStyleSheet("color: #6b7280; font-size: 12px;")
+        lbl.setStyleSheet("color: #6b7280; font-size: 12px; background: transparent;")
         return lbl
 
     def _tool_btn(self, icon: str, tip_key: str) -> QToolButton:
@@ -802,7 +853,9 @@ class TabSfxFile(BaseTab):
         返回 (edit_lineedit, buttons_dict)。
         """
         row = QHBoxLayout()
+        row.setSpacing(6)
         edit = QLineEdit()
+        edit.setMinimumHeight(26)
         self._hook(edit.textChanged)
         row.addWidget(edit, 1)
         buttons_d = {}
@@ -811,6 +864,7 @@ class TabSfxFile(BaseTab):
                 "swap": "btn_replace", "folder": "browse"}
         for name in buttons:
             b = self._tool_btn(name, spec[name])
+            b.setFocusPolicy(Qt.TabFocus)
             buttons_d[name] = b
             row.addWidget(b)
         browse = buttons_d.get("folder")
@@ -840,6 +894,10 @@ class TabSfxFile(BaseTab):
                                               edit.text().strip(), filters)
         if path:
             edit.setText(path)
+
+    def _on_extcfg_toggled(self, checked: bool):
+        """切换「使用选中的配置文件」：启用/禁用配置文件输入行。"""
+        self.inp_cfg.setEnabled(checked)
 
     def _on_ext_cfg_changed(self, text: str):
         """选择外部配置文件：通知主窗口重置「配置脚本」并同步底部路径。"""
