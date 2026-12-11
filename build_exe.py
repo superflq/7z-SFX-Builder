@@ -18,6 +18,13 @@ import re
 import shutil
 import sys
 
+# CI/英文 Windows 的 stdout 可能是 cp1252 等编码，print 中文会抛 UnicodeEncodeError。
+# 不可编码字符降级为替换符，保证打包脚本在任何控制台编码下都能完整执行。
+if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")
+if sys.stderr is not None and hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(errors="replace")
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APP_NAME = "7z SFX Builder"
 DIST_DIR = os.path.join(ROOT, "dist")

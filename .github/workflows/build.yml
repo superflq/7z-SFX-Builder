@@ -13,6 +13,9 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      # 英文 Windows 运行器 stdout 为 cp1252：中文 print 会抛 UnicodeEncodeError
+      PYTHONIOENCODING: utf-8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
