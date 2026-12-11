@@ -21,7 +21,9 @@
 - 本项目是其 Python 3.12 + PySide6 延续实现，自 v3.0.0.0 起采用 Python 版独立版本编号。
 - 第一版严格保持信息架构与操作习惯：9 个标签页的名称/顺序、菜单结构、字段语义与原版一致，老用户可以零学习成本迁移。
 - 兼容性承诺：配置文件往返、原版 `Settings.ini`（节名/键名/编码）、MRU、预置、GUIFlags 档案、第三方工具路径解析均与原版对齐。
-- 相关上游：<https://github.com/OlegScherbakov/7zSFX>（Oleg Scherbakov 修改版 SFX 模块）。
+- 相关上游（Oleg Scherbakov 修改版 SFX 模块）：
+  - 原始 SFX 1.7.0 模块上游：<https://github.com/OlegScherbakov/7zSFX>
+  - 最新引用的 SFX 26.06 模块上游：<https://github.com/superflq/7zSFX>
 
 ## 功能特性
 
