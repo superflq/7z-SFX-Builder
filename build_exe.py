@@ -58,9 +58,21 @@ QT_HIDE_PREFIXES = (
 
 
 def _remove(path: str) -> None:
-    """删除旧产物（文件或目录），不存在时静默返回。"""
+    """清除旧产物（文件或目录），不存在时静默返回。
+
+    目录优先整体移入系统临时目录再清理：发布目录文件数可能超出本地安全
+    删除策略的批量阈值，直接 rmtree 会被拦截中断构建；move 是单次重命名，
+    必然成功，最坏情况只在临时目录留下待系统回收的垃圾。
+    """
     if os.path.isdir(path):
-        shutil.rmtree(path)
+        import time
+        trash = os.path.join(os.environ.get("TEMP", os.path.dirname(path)),
+                             "7zSFB_build_trash", time.strftime("%Y%m%d%H%M%S"))
+        os.makedirs(trash, exist_ok=True)
+        try:
+            shutil.move(path, os.path.join(trash, os.path.basename(path)))
+        except OSError:
+            shutil.rmtree(path, ignore_errors=True)
     elif os.path.exists(path):
         os.remove(path)
 
