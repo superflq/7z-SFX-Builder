@@ -12,7 +12,7 @@ from .config_builder import (
     SFXProject, VersionInfo, detect_cfg_valid, format_path_data,
 )
 
-RUN_PREFIXES = ("forcenowait", "hidcon", "nowait", "waitall", "x64", "x86")
+RUN_PREFIXES = ("forcenowait", "hidcon", "nowait", "waitall", "runas", "x64", "x86")
 
 
 def _strip_quotes(value: str) -> str:
@@ -291,6 +291,24 @@ def parse_config(text: str, project: SFXProject | None = None) -> SFXProject:
             e = parse_run_value(value)
             e.param = key
             p.run_entries.append(e)
+        elif key.startswith("ExecuteOnLoad"):
+            # ExecuteOnLoad：SFX 启动即执行（26.06）
+            e = parse_run_value(value)
+            e.param = key
+            p.exec_onload_entries.append(e)
+        elif key.startswith("PreExtract"):
+            # PreExtract / PreExtractX：BeginPrompt 之后、解压之前执行（26.06）
+            e = parse_run_value(value)
+            e.param = key
+            p.preextract_entries.append(e)
+        elif key == "ExtractMaskInclude":
+            p.mask_include.append(value)
+        elif key == "ExtractMaskExclude":
+            p.mask_exclude.append(value)
+        elif key == "Directory":
+            p.directory = value
+        elif key == "Progress":
+            p.progress = value.strip().lower()
         elif key.startswith("Delete"):
             e = parse_delete_line(line)
             if e:

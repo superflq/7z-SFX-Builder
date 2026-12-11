@@ -39,14 +39,44 @@ from ui.main_window import MainWindow
 from ui.theme import QSS
 
 
+def resolve_app_icon() -> QIcon:
+    """程序图标：优先从 exe 自身 PE 资源导出（onefile 发布包零依赖），
+    失败时用系统 shell 图标，最后回退仓库 Icon/。"""
+    import tempfile
+
+    if getattr(sys, "frozen", False):
+        try:
+            from app import win_resources
+            ico_path = os.path.join(tempfile.gettempdir(), "7zSFXBuilder_app.ico")
+            if win_resources.extract_icon_ico(sys.executable, ico_path):
+                icon = QIcon(ico_path)
+                if not icon.isNull():
+                    return icon
+        except Exception:
+            pass
+        try:
+            from PySide6.QtCore import QFileInfo
+            from PySide6.QtGui import QFileIconProvider
+            icon = QFileIconProvider().icon(QFileInfo(sys.executable))
+            if not icon.isNull():
+                return icon
+        except Exception:
+            pass
+        return QIcon()
+    for candidate in (
+            os.path.join(os.path.dirname(APP_DIR), "Icon", "icon.ico"),
+            os.path.join(APP_DIR, "Icon", "icon.ico"),
+            os.path.join(APP_DIR, "Icon", "icon_256x256.ico")):
+        if os.path.isfile(candidate):
+            return QIcon(candidate)
+    return QIcon()
+
+
 def main() -> None:
     app = QApplication(sys.argv)
-    # 窗口图标内置化：frozen 模式直接从 exe 自身读取（--icon 已嵌入 PE 资源），
-    # 发布包无需携带 Icon/ 目录；源码模式回退到仓库 Icon/icon.ico。
-    if getattr(sys, "frozen", False):
-        app.setWindowIcon(QIcon(sys.executable))
-    else:
-        app.setWindowIcon(QIcon(os.path.join(APP_DIR, "Icon", "icon.ico")))
+    # 窗口/任务栏图标：QIcon(exe 路径) 不会解析 PE 资源（只能读图像文件），
+    # onefile 后曾因此全部失效——改为先导出 PE 图标再加载。
+    app.setWindowIcon(resolve_app_icon())
     app.setStyle("Fusion")
     settings = Settings(os.path.join(APP_DIR, "Settings.ini"))
     # 便携化：仅 frozen 模式在 exe 同级生成默认 ini；源码模式绝不创建上级目录配置

@@ -6,13 +6,15 @@ TabShortcuts/TabEnv/TabOutput/TabSfxFile；4 个列表页共用 ListTabBase。
 """
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction
+import os
+
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QFileDialog, QFormLayout, QGridLayout,
+    QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QFormLayout, QGridLayout,
     QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
     QMenu, QMessageBox, QPlainTextEdit, QPushButton, QRadioButton, QSpinBox,
-    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget,
 )
 
 from app.config_builder import (
@@ -22,7 +24,7 @@ from app.language import TR
 from app.sfx_maker import MakeSFXError, run_test
 from ui.icons import get_icon
 from ui.theme import TEXT_SUB
-from ui.widgets import ListButtons, PathInput, card
+from ui.widgets import ListButtons, PathInput, VarInsertButton, card
 
 
 class BaseTab(QWidget):
@@ -96,6 +98,7 @@ class TabMain(BaseTab):
         self.inp_path = PathInput(mode="dir")
         self._hook(self.inp_path.edit.textChanged)
         path_row.addWidget(self.inp_path, 1)
+        path_row.addWidget(VarInsertButton(self.inp_path.edit))
         self.chk_temp = QCheckBox(TR("chk_tempmode"))
         self.chk_temp.setChecked(True)
         self._hook(self.chk_temp.toggled)
@@ -149,6 +152,43 @@ class TabMain(BaseTab):
         self.chk_vns, self.spin_vns = _num_row("chk_vns", 0, 1)
         form.addRow(self.chk_vns, self.spin_vns)
         root.addLayout(form)
+
+        # 高级指令（26.06 对齐：Directory / Progress / ExtractMask）
+        grp_adv = QGroupBox(TR("grp_advanced"))
+        adv = QFormLayout(grp_adv)
+        adv.setLabelAlignment(Qt.AlignLeft)
+        self.inp_dir = QLineEdit()
+        self.inp_dir.setPlaceholderText(TR("ph_directory"))
+        self._hook(self.inp_dir.textChanged)
+        dir_row = QHBoxLayout()
+        dir_row.addWidget(self.inp_dir, 1)
+        dir_row.addWidget(VarInsertButton(self.inp_dir))
+        adv.addRow(TR("lbl_directory"), dir_row)
+        self.cmb_progress = QComboBox()
+        self.cmb_progress.addItem(TR("progress_default"), "")
+        self.cmb_progress.addItem("yes", "yes")
+        self.cmb_progress.addItem("no", "no")
+        self._hook(self.cmb_progress.currentIndexChanged)
+        adv.addRow(TR("lbl_progress"), self.cmb_progress)
+        masks_row = QHBoxLayout()
+        inc_col = QVBoxLayout()
+        inc_col.addWidget(QLabel(TR("lbl_mask_include")))
+        self.txt_mask_inc = QPlainTextEdit()
+        self.txt_mask_inc.setPlaceholderText(TR("ph_masks"))
+        self.txt_mask_inc.setMaximumHeight(56)
+        self._hook(self.txt_mask_inc.textChanged)
+        inc_col.addWidget(self.txt_mask_inc)
+        exc_col = QVBoxLayout()
+        exc_col.addWidget(QLabel(TR("lbl_mask_exclude")))
+        self.txt_mask_exc = QPlainTextEdit()
+        self.txt_mask_exc.setPlaceholderText(TR("ph_masks"))
+        self.txt_mask_exc.setMaximumHeight(56)
+        self._hook(self.txt_mask_exc.textChanged)
+        exc_col.addWidget(self.txt_mask_exc)
+        masks_row.addLayout(inc_col)
+        masks_row.addLayout(exc_col)
+        adv.addRow(masks_row)
+        root.addWidget(grp_adv)
         root.addStretch(1)
 
     def on_flags_dialog(self):
@@ -173,6 +213,12 @@ class TabMain(BaseTab):
         p.xdw_enabled, p.xdw = self.chk_xdw.isChecked(), self.spin_xdw.value()
         p.xpw_enabled, p.xpw = self.chk_xpw.isChecked(), self.spin_xpw.value()
         p.vns_enabled, p.vns = self.chk_vns.isChecked(), self.spin_vns.value()
+        p.directory = self.inp_dir.text().strip()
+        p.progress = self.cmb_progress.currentData() or ""
+        p.mask_include = [ln.strip() for ln in self.txt_mask_inc.toPlainText().splitlines()
+                          if ln.strip()]
+        p.mask_exclude = [ln.strip() for ln in self.txt_mask_exc.toPlainText().splitlines()
+                          if ln.strip()]
 
     def apply(self, p: SFXProject) -> None:
         for i, rb in enumerate(self.rb_om):
@@ -193,6 +239,11 @@ class TabMain(BaseTab):
         self.spin_xpw.setValue(p.xpw)
         self.chk_vns.setChecked(p.vns_enabled)
         self.spin_vns.setValue(p.vns)
+        self.inp_dir.setText(p.directory)
+        idx = self.cmb_progress.findData(p.progress or "")
+        self.cmb_progress.setCurrentIndex(idx if idx != -1 else 0)
+        self.txt_mask_inc.setPlainText("\n".join(p.mask_include))
+        self.txt_mask_exc.setPlainText("\n".join(p.mask_exclude))
 
 
 class TabTitleText(BaseTab):
@@ -554,68 +605,117 @@ class TabOutput(BaseTab):
 
 
 class TabSfxFile(BaseTab):
-    """自解压文件页。"""
+    """自解压文件页。
+
+    布局（对齐原版 v2.5.0.5 并重述功能说明）：
+    - 配置文件：勾选后使用所选配置文件替代当前配置脚本；选择文件即重置「配置脚本」页签
+    - 自解压文件组（顺序）：
+      ① 自解压文件输出路径（运行测试 / 打开主路径 / 浏览——可改输出目录与文件名）
+      ② 7z 解压文件（压缩文件的修改 / 打开主路径 / 浏览替换）
+      ③ 自解压模块（sfx 信息展示 / 打开主路径 / 浏览替换）
+      ④ 自解压文件图标（打开主路径 / 浏览替换；右下角实时预览当前图标）
+    - 待打包文件 / 底部三个动作按钮 / 固定的当前配置脚本行
+    """
 
     make_requested = Signal()
+    ext_cfg_changed = Signal(str)   # 选择外部配置文件后通知主窗口重置「配置脚本」
 
     def __init__(self, project=None, parent=None):
         super().__init__(project, parent)
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 12, 12, 12)
-        root.setSpacing(12)
+        root.setSpacing(10)
 
-        # 配置文件
-        cfg_row = QHBoxLayout()
-        cfg_row.addWidget(QLabel(TR("lbl_cfgfile")))
+        # ---------- 配置文件 ----------
+        cfg_head = QHBoxLayout()
+        cfg_head.addWidget(QLabel(TR("lbl_cfgfile")))
         self.chk_extcfg = QCheckBox(TR("chk_use_extcfg"))
         self._hook(self.chk_extcfg.toggled)
-        cfg_row.addWidget(self.chk_extcfg)
-        cfg_row.addStretch(1)
-        root.addLayout(cfg_row)
-        self.inp_cfg = PathInput(mode="file", filters=TR("filter_ini"))
-        self._hook(self.inp_cfg.edit.textChanged)
-        self.chk_extcfg.toggled.connect(self.inp_cfg.setEnabled)
+        cfg_head.addWidget(self.chk_extcfg)
+        cfg_head.addStretch(1)
+        root.addLayout(cfg_head)
+        root.addWidget(self._desc_label("desc_extcfg"))
+        self.inp_cfg, cfg_btns = self._make_path_row(
+            root, filters=TR("filter_ini"), buttons=("folder_open", "swap"))
         self.inp_cfg.setEnabled(False)
-        root.addWidget(self.inp_cfg)
+        self.chk_extcfg.toggled.connect(self.inp_cfg.setEnabled)
+        self.inp_cfg.textChanged.connect(self._on_ext_cfg_changed)
+        cfg_btns["folder_open"].clicked.connect(
+            lambda: self._open_dir_of(self.inp_cfg.text()))
 
+        # ---------- 自解压文件组 ----------
         grp = QGroupBox(TR("grp_sfxfile"))
-        form = QGridLayout(grp)
-        form.setVerticalSpacing(10)
+        form = QVBoxLayout(grp)
+        form.setSpacing(8)
 
-        def _path_row(row, label_key, attr, mode, filters):
-            form.addWidget(QLabel(TR(label_key)), row, 0)
+        def _check_box():
             chk = QCheckBox(TR("chk_add_path"))
             self._hook(chk.toggled)
-            form.addWidget(chk, row, 1)
-            inp = PathInput(mode=mode, filters=filters)
-            self._hook(inp.edit.textChanged)
-            form.addWidget(inp, row + 1, 0, 1, 2)
-            return chk, inp
+            return chk
 
-        self.chk_arc, self.inp_arc = _path_row(0, "lbl_archive", "archive",
-                                               "file", TR("filter_7z"))
-        # 自解压模块 + 模块信息
-        form.addWidget(QLabel(TR("lbl_sfxmod")), 2, 0)
-        self.chk_mod = QCheckBox(TR("chk_add_path"))
-        self._hook(self.chk_mod.toggled)
-        form.addWidget(self.chk_mod, 2, 1)
-        self.inp_mod = PathInput(mode="file", filters=TR("filter_sfx"))
-        self._hook(self.inp_mod.edit.textChanged)
-        form.addWidget(self.inp_mod, 3, 0)
-        btn_info = QPushButton()
-        btn_info.setObjectName("iconBtn")
-        btn_info.setIcon(get_icon("info", 16, "#6b7280"))
-        btn_info.setToolTip(TR("info"))
-        btn_info.clicked.connect(self.on_module_info)
-        form.addWidget(btn_info, 3, 1, Qt.AlignRight)
+        # ① 自解压文件输出路径（第一个）
+        lbl1 = self._header_row(form, "lbl_sfxpath")
+        self.chk_name = _check_box()
+        lbl1.addWidget(self.chk_name)
+        form.addWidget(self._desc_label("desc_sfxname"))
+        self.inp_name, btns_name = self._make_path_row(
+            form, mode="save", filters=TR("filter_exe"),
+            buttons=("play", "folder_open", "folder"))
+        btns_name["play"].clicked.connect(self.on_run_output)
+        btns_name["folder_open"].clicked.connect(
+            lambda: self._open_dir_of(self.inp_name.text()))
 
-        self.chk_name, self.inp_name = _path_row(4, "lbl_sfxpath", "sfx_name",
-                                                 "save", TR("filter_exe"))
-        self.chk_icon, self.inp_icon = _path_row(6, "lbl_sfxicon", "sfx_icon",
-                                                 "file", TR("filter_ico"))
+        # ② 7z 解压文件
+        lbl2 = self._header_row(form, "lbl_archive")
+        self.chk_arc = _check_box()
+        lbl2.addWidget(self.chk_arc)
+        form.addWidget(self._desc_label("desc_archive"))
+        self.inp_arc, btns_arc = self._make_path_row(
+            form, filters=TR("filter_7z"),
+            buttons=("compress", "folder_open", "folder"))
+        btns_arc["compress"].clicked.connect(self.on_edit_archive)
+        btns_arc["folder_open"].clicked.connect(
+            lambda: self._open_dir_of(self.inp_arc.text()))
+
+        # ③ 自解压模块
+        lbl3 = self._header_row(form, "lbl_sfxmod")
+        self.chk_mod = _check_box()
+        lbl3.addWidget(self.chk_mod)
+        form.addWidget(self._desc_label("desc_module"))
+        self.inp_mod, btns_mod = self._make_path_row(
+            form, filters=TR("filter_sfx"),
+            buttons=("info", "folder_open", "folder"))
+        btns_mod["info"].clicked.connect(self.on_module_info)
+        btns_mod["folder_open"].clicked.connect(
+            lambda: self._open_dir_of(self.inp_mod.text()))
+
+        # ④ 自解压文件图标
+        lbl4 = self._header_row(form, "lbl_sfxicon")
+        self.chk_icon = _check_box()
+        lbl4.addWidget(self.chk_icon)
+        form.addWidget(self._desc_label("desc_icon"))
+        icon_row = QHBoxLayout()
+        self.inp_icon = QLineEdit()
+        self._hook(self.inp_icon.textChanged)
+        icon_row.addWidget(self.inp_icon, 1)
+        btn_icon_open = self._tool_btn("folder_open", "btn_open_mainpath")
+        btn_icon_open.clicked.connect(
+            lambda: self._open_dir_of(self.inp_icon.text()))
+        btn_icon_browse = self._tool_btn("swap", "btn_replace")
+        btn_icon_browse.clicked.connect(
+            lambda: self._browse_into(self.inp_icon, TR("filter_ico")))
+        icon_row.addWidget(btn_icon_open)
+        icon_row.addWidget(btn_icon_browse)
+        # 右下角图标预览
+        self.icon_preview = QLabel()
+        self.icon_preview.setFixedSize(40, 40)
+        self.icon_preview.setAlignment(Qt.AlignCenter)
+        icon_row.addWidget(self.icon_preview)
+        form.addLayout(icon_row)
+        self.inp_icon.textChanged.connect(self._update_icon_preview)
         root.addWidget(grp)
 
-        # 待打包文件列表（对应原版 _GUI_ArcInfo / _CreateArcFList，arc_type=2 入口）
+        # ---------- 待打包文件 ----------
         grp_files = QGroupBox(TR("grp_files_to_archive"))
         gf_lay = QVBoxLayout(grp_files)
         self.list_files = QListWidget()
@@ -632,22 +732,217 @@ class TabSfxFile(BaseTab):
         gf_lay.addLayout(file_btn_row)
         root.addWidget(grp_files)
 
-        # 动作按钮
+        # ---------- 动作按钮 ----------
         btn_row = QHBoxLayout()
         btn_opts = QPushButton(TR("btn_sfx_options"))
+        btn_opts.setIcon(get_icon("options", 16))
         btn_opts.clicked.connect(self.on_sfx_options)
         btn_ver = QPushButton(TR("btn_edit_version"))
+        btn_ver.setIcon(get_icon("shield_check", 16))
         btn_ver.clicked.connect(self.on_edit_version)
         btn_make = QPushButton(TR("btn_make_sfx"))
         btn_make.setObjectName("primary")
-        btn_make.setIcon(get_icon("sfx", 18))
+        # 生成 SFX 用醒目的独立图标（package：立体箱体 + 提取箭头，加粗描边）
+        btn_make.setIcon(get_icon("package", 22))
+        btn_make.setIconSize(QSize(22, 22))
         btn_make.clicked.connect(self.make_requested.emit)
         btn_row.addWidget(btn_opts)
         btn_row.addWidget(btn_ver)
         btn_row.addStretch(1)
         btn_row.addWidget(btn_make)
         root.addLayout(btn_row)
-        root.addStretch(1)
+
+        # ---------- 当前配置脚本（固定底部行） ----------
+        root.addWidget(self._desc_label("desc_cfgscript", indent=0))
+        bottom = QHBoxLayout()
+        bottom.addWidget(QLabel(TR("lbl_cfgscript")))
+        self.inp_cfgscript = QLineEdit()
+        self.inp_cfgscript.setReadOnly(True)
+        bottom.addWidget(self.inp_cfgscript, 1)
+        btn_cs_open = self._tool_btn("folder_open", "btn_open_mainpath")
+        btn_cs_open.clicked.connect(
+            lambda: self._open_dir_of(self.inp_cfgscript.text()))
+        btn_cs_swap = self._tool_btn("swap", "btn_replace")
+        btn_cs_swap.clicked.connect(self.on_replace_cfgscript)
+        bottom.addWidget(btn_cs_open)
+        bottom.addWidget(btn_cs_swap)
+        root.addLayout(bottom)
+
+    # ------------------------------------------------------------------
+    # 行构建辅助
+    # ------------------------------------------------------------------
+    def _header_row(self, form: QVBoxLayout, label_key: str) -> QHBoxLayout:
+        row = QHBoxLayout()
+        row.addWidget(QLabel(TR(label_key)))
+        row.addStretch(1)
+        form.addLayout(row)
+        return row
+
+    def _desc_label(self, key: str, indent: int = 16) -> QLabel:
+        lbl = QLabel(TR(key))
+        lbl.setContentsMargins(indent, 0, 0, 0)
+        lbl.setWordWrap(True)
+        lbl.setStyleSheet("color: #6b7280; font-size: 12px;")
+        return lbl
+
+    def _tool_btn(self, icon: str, tip_key: str) -> QToolButton:
+        b = QToolButton()
+        b.setObjectName("iconBtn")
+        b.setIcon(get_icon(icon, 16))
+        b.setToolTip(TR(tip_key))
+        return b
+
+    def _make_path_row(self, form: QVBoxLayout, mode="file", filters="",
+                       buttons=("folder_open", "folder")):
+        """构建「行编辑 + 右侧按钮组」。
+
+        buttons 中的 "folder"（浏览）按 mode 打开文件/保存对话框并把所选
+        路径写入行编辑；其余按钮（compress/info/play/folder_open/swap）
+        返回给调用方自行接线。
+        返回 (edit_lineedit, buttons_dict)。
+        """
+        row = QHBoxLayout()
+        edit = QLineEdit()
+        self._hook(edit.textChanged)
+        row.addWidget(edit, 1)
+        buttons_d = {}
+        spec = {"compress": "btn_edit_archive", "info": "sfxinfo_title",
+                "play": "btn_run_test", "folder_open": "btn_open_mainpath",
+                "swap": "btn_replace", "folder": "browse"}
+        for name in buttons:
+            b = self._tool_btn(name, spec[name])
+            buttons_d[name] = b
+            row.addWidget(b)
+        browse = buttons_d.get("folder")
+        if browse is not None:
+            def _browse():
+                cur = edit.text().strip() or os.getcwd()
+                if mode == "save":
+                    path, _ = QFileDialog.getSaveFileName(self, TR("browse"), cur, filters)
+                else:
+                    path, _ = QFileDialog.getOpenFileName(self, TR("browse"), cur, filters)
+                if path:
+                    edit.setText(path)
+            browse.clicked.connect(_browse)
+        form.addLayout(row)
+        return edit, buttons_d
+
+    # ------------------------------------------------------------------
+    # 行为
+    # ------------------------------------------------------------------
+    def _open_dir_of(self, path: str):
+        folder = os.path.dirname(path.strip())
+        if os.path.isdir(folder):
+            os.startfile(folder)
+
+    def _browse_into(self, edit: QLineEdit, filters: str):
+        path, _ = QFileDialog.getOpenFileName(self, TR("browse"),
+                                              edit.text().strip(), filters)
+        if path:
+            edit.setText(path)
+
+    def _on_ext_cfg_changed(self, text: str):
+        """选择外部配置文件：通知主窗口重置「配置脚本」并同步底部路径。"""
+        if getattr(self, "_suppress_ext", False):
+            return
+        if text.strip() and os.path.isfile(text.strip()):
+            self.ext_cfg_changed.emit(os.path.normpath(text.strip()))
+            self.inp_cfgscript.setText(os.path.normpath(text.strip()))
+
+    def on_replace_cfgscript(self):
+        """底部「浏览替换」：选择其他配置文件并重置「配置脚本」。"""
+        path, _ = QFileDialog.getOpenFileName(self, TR("btn_replace"),
+                                              self.inp_cfgscript.text(),
+                                              TR("filter_ini"))
+        if path:
+            self.chk_extcfg.setChecked(True)
+            self.inp_cfg.setText(path)
+            self.inp_cfgscript.setText(os.path.normpath(path))
+            self.ext_cfg_changed.emit(os.path.normpath(path))
+
+    def on_run_output(self):
+        """运行测试：直接运行输出路径的自解压文件。"""
+        path = self.inp_name.text().strip()
+        if path and os.path.isfile(path):
+            os.startfile(path)
+        else:
+            QMessageBox.warning(self, TR("warning"),
+                                TR("msg_file_missing", path or "-"))
+
+    def on_edit_archive(self):
+        """压缩文件的修改：增加/删除/移动条目或整体替换压缩包内容。"""
+        from ui.dialogs.archive_edit_dialog import ArchiveEditDialog
+        win = self.window()
+        dlg = ArchiveEditDialog(self, self._project,
+                                getattr(win, "app_dir", os.getcwd()))
+        if dlg.exec() == QDialog.Accepted:
+            self.inp_arc.setText(self._project.archive)
+            self.chk_arc.setChecked(True)
+            self.changed.emit()
+
+    def _update_icon_preview(self, path: str):
+        path = path.strip()
+        if path and os.path.isfile(path):
+            self.icon_preview.setPixmap(
+                QIcon(path).pixmap(32, 32))
+        else:
+            self.icon_preview.clear()
+
+    def on_module_info(self):
+        """sfx 信息展示：模块 PE 版本资源（版权 / 7-Zip 版本 / 支持方法）。"""
+        from ui.dialogs.sfx_info_dialog import SfxInfoDialog
+        module = self.inp_mod.text().strip()
+        if not module and self._project.use_default_module:
+            app_dir = getattr(self.window(), "app_dir", "")
+            if app_dir:
+                module = os.path.join(app_dir, "3rdParty", "Modules",
+                                      self._project.default_module + ".sfx")
+        if not module or not os.path.isfile(module):
+            QMessageBox.warning(self, TR("warning"),
+                                TR("msg_file_missing", module or "-"))
+            return
+        SfxInfoDialog(self, module).exec()
+
+    def on_sfx_options(self):
+        """自解压文件选项：UPX 参数 / 默认模块（写入配置.ini）/ 7-Zip 压缩配置。"""
+        from ui.dialogs.sfx_options_dialog import SfxFileOptionsDialog
+        p = self._project
+        win = self.window()
+        app_dir = getattr(win, "app_dir", os.getcwd())
+        dlg = SfxFileOptionsDialog(self, app_dir, p)
+        if dlg.exec() != QDialog.Accepted or not dlg.options:
+            return
+        o = dlg.options
+        p.use_upx = o["use_upx"]
+        p.upx_commands = o["upx_commands"]
+        p.use_default_module = o["use_default_mod"]
+        p.default_module = o["default_module"]
+        p.sz_level, p.sz_method = o["level"], o["method"]
+        p.sz_dict, p.sz_block = o["dict"], o["block"]
+        # 选中参数保存到配置.ini（下次启动仍生效）
+        settings = getattr(win, "settings", None)
+        if settings is not None:
+            m = settings.load_main()
+            m.update({
+                "use_upx": o["use_upx"], "upx_commands": o["upx_commands"],
+                "use_default_mod": o["use_default_mod"],
+                "default_module": o["default_module"],
+                "sz_level": o["level"], "sz_method": o["method"],
+                "sz_dict": o["dict"], "sz_block": o["block"],
+                "7z_path": o["7z_path"] if o["7z_path"] !=
+                           os.path.join(app_dir, "3rdParty", "7z.exe") else "",
+            })
+            settings.save_main(m)
+        self.changed.emit()
+
+    def on_edit_version(self):
+        from ui.dialogs.version_dialog import VersionInfoDialog
+        p = self._project
+        dlg = VersionInfoDialog.get_data(self, p.version_info)
+        if dlg:
+            p.version_info = dlg.data
+            p.include_version = not dlg.data.is_empty()
+            self.changed.emit()
 
     def _add_paths(self, paths):
         existing = {self.list_files.item(i).text()
@@ -679,45 +974,12 @@ class TabSfxFile(BaseTab):
         self.list_files.clear()
         self.changed.emit()
 
-    def on_sfx_options(self):
-        from ui.dialogs.sfx_options_dialog import SfxOptionsDialog
-        p = self._project
-        dlg = SfxOptionsDialog.get_options(self, p.sz_level, p.sz_method,
-                                           p.sz_dict, p.sz_block)
-        if dlg:
-            p.sz_level = dlg.options["level"]
-            p.sz_method = dlg.options["method"]
-            p.sz_dict = dlg.options["dict"]
-            p.sz_block = dlg.options["block"]
-            self.changed.emit()
-
-    def on_edit_version(self):
-        from ui.dialogs.version_dialog import VersionInfoDialog
-        p = self._project
-        dlg = VersionInfoDialog.get_data(self, p.version_info)
-        if dlg:
-            p.version_info = dlg.data
-            p.include_version = not dlg.data.is_empty()
-            self.changed.emit()
-
-    def on_module_info(self):
-        import os
-        p = self._project
-        module = p.sfx_module
-        if not module and p.use_default_module:
-            app_dir = getattr(self.window(), "app_dir", "")
-            if app_dir:
-                module = os.path.join(app_dir, "3rdParty", "Modules",
-                                      p.default_module + ".sfx")
-        if not module:
-            QMessageBox.information(self, TR("info"), TR("msg_no_module"))
-            return
-        if os.path.isfile(module):
-            QMessageBox.information(self, TR("info"),
-                                    TR("msg_module_info", module,
-                                       str(os.path.getsize(module))))
-        else:
-            QMessageBox.warning(self, TR("warning"), TR("msg_file_missing", module))
+    # ------------------------------------------------------------------
+    # 数据同步
+    # ------------------------------------------------------------------
+    def set_config_source(self, path: str):
+        """主窗口在拆解 SFX 后设置底部固定行显示的配置脚本路径。"""
+        self.inp_cfgscript.setText(path)
 
     def collect(self, p: SFXProject) -> None:
         p.use_ext_cfg = self.chk_extcfg.isChecked()
@@ -736,15 +998,19 @@ class TabSfxFile(BaseTab):
                               for i in range(self.list_files.count())]
 
     def apply(self, p: SFXProject) -> None:
-        self.chk_extcfg.setChecked(p.use_ext_cfg)
-        self.inp_cfg.setText(p.ext_cfg_file)
-        self.inp_arc.setText(p.archive)
-        self.chk_arc.setChecked(p.archive_checked)
-        self.inp_mod.setText(p.sfx_module)
-        self.chk_mod.setChecked(p.module_checked)
-        self.inp_name.setText(p.sfx_name)
-        self.chk_name.setChecked(p.name_checked)
-        self.inp_icon.setText(p.sfx_icon)
-        self.chk_icon.setChecked(p.icon_checked)
-        self.list_files.clear()
-        self.list_files.addItems(p.files_to_archive)
+        self._suppress_ext = True  # 回填触发的 textChanged 不应触发配置重置
+        try:
+            self.chk_extcfg.setChecked(p.use_ext_cfg)
+            self.inp_cfg.setText(p.ext_cfg_file)
+            self.inp_arc.setText(p.archive)
+            self.chk_arc.setChecked(p.archive_checked)
+            self.inp_mod.setText(p.sfx_module)
+            self.chk_mod.setChecked(p.module_checked)
+            self.inp_name.setText(p.sfx_name)
+            self.chk_name.setChecked(p.name_checked)
+            self.inp_icon.setText(p.sfx_icon)
+            self.chk_icon.setChecked(p.icon_checked)
+            self.list_files.clear()
+            self.list_files.addItems(p.files_to_archive)
+        finally:
+            self._suppress_ext = False

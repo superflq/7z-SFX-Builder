@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from app.config_builder import DeleteEntry, EnvEntry, RunEntry, ShortcutEntry
 from app.language import TR
+from ui.widgets import VarInsertButton
 
 
 def _ok_cancel(dlg: QDialog) -> QDialogButtonBox:
@@ -33,8 +34,10 @@ def _require(dlg: QDialog, value: str) -> bool:
 class RunDialog(QDialog):
     """运行程序编辑器（参数/前缀/文件/命令/引号）。"""
 
-    PREFIXES = ["forcenowait:", "hidcon:", "nowait:", "waitall:", "x64:", "x86:"]
-    PARAMS = ["RunProgram", "RunProgramN", "AutoInstall", "AutoInstallN", "ExecuteFile"]
+    PREFIXES = ["forcenowait:", "hidcon:", "nowait:", "waitall:", "runas:",
+                "x64:", "x86:"]
+    PARAMS = ["RunProgram", "RunProgramN", "AutoInstall", "AutoInstallN",
+              "ExecuteFile", "ExecuteOnLoad", "PreExtract", "PreExtractN"]
 
     def __init__(self, parent=None, entry: RunEntry | None = None):
         super().__init__(parent)
@@ -56,10 +59,11 @@ class RunDialog(QDialog):
         btn_prefix.clicked.connect(self.on_edit_prefix)
         pre_row.addWidget(btn_prefix)
         form.addRow(TR("run_prefix"), pre_row)
-        # 文件（带浏览）
+        # 文件（带浏览 + 模块变量插入）
         file_row = QHBoxLayout()
         self.inp_file = QLineEdit(e.file)
         file_row.addWidget(self.inp_file, 1)
+        file_row.addWidget(VarInsertButton(self.inp_file))
         btn_file = QPushButton(TR("browse"))
         btn_file.setObjectName("iconBtn")
         btn_file.clicked.connect(self.on_browse_file)
@@ -152,6 +156,7 @@ class DeleteDialog(QDialog):
         path_row = QHBoxLayout()
         self.inp_path = QLineEdit(e.path)
         path_row.addWidget(self.inp_path, 1)
+        path_row.addWidget(VarInsertButton(self.inp_path))
         btn = QPushButton(TR("browse"))
         btn.setObjectName("iconBtn")
         btn.clicked.connect(self.on_browse)
@@ -227,7 +232,7 @@ class ShortcutDialog(QDialog):
         row_user.addStretch(1)
         grp_user.setLayout(row_user)
         form.addRow(grp_user)
-        # 8 个文本字段
+        # 8 个文本字段（source/workdir/iconfile 支持模块变量插入）
         self.inps = {}
         for attr, key, browse in (
             ("source", "shc_source", True), ("command", "shc_base", False),
@@ -240,9 +245,11 @@ class ShortcutDialog(QDialog):
             if browse:
                 row = QHBoxLayout()
                 row.addWidget(inp, 1)
+                row.addWidget(VarInsertButton(inp))
                 btn = QPushButton(TR("browse"))
                 btn.setObjectName("iconBtn")
                 btn.clicked.connect(lambda _=False, a=attr: self.on_browse(a))
+                row.addWidget(btn)
                 form.addRow(TR(key), row)
             else:
                 form.addRow(TR(key), inp)

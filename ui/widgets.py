@@ -1,15 +1,59 @@
-"""通用控件：路径输入框（带浏览按钮）、列表操作按钮组、卡片容器。"""
+"""通用控件：路径输入框（带浏览按钮）、列表操作按钮组、卡片容器、变量插入按钮。"""
 from __future__ import annotations
 
 import os
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFileDialog, QHBoxLayout, QLineEdit, QPushButton, QToolButton, QVBoxLayout, QWidget,
+    QFileDialog, QHBoxLayout, QLineEdit, QMenu, QPushButton, QPlainTextEdit,
+    QToolButton, QVBoxLayout, QWidget,
 )
 
 from ui.theme import ACCENT
 from ui.icons import get_icon
 from app.language import TR
+
+
+# 7zSD 模块变量表（仅模块参数内可用；文档 docs/configinfo.html）
+SFX_VARIABLES = [
+    ("%%T", "var_t_desc"),
+    ("%%S", "var_s_desc"),
+    ("%CommonDesktop%", "var_common_desktop"),
+    ("%CommonDocuments%", "var_common_documents"),
+    ("%MyDocuments%", "var_my_documents"),
+    ("%MyDocs%", "var_mydocs_alias"),
+    ("%UserDesktop%", "var_user_desktop"),
+    ("SfxFolderNN", "var_sfxfolder"),
+]
+
+
+class VarInsertButton(QToolButton):
+    """模块变量下拉插入器：把 %%T / %%S / SfxFolderNN 等插入目标输入框光标处。"""
+
+    def __init__(self, target: QWidget, parent=None):
+        super().__init__(parent)
+        self.target = target
+        self.setObjectName("iconBtn")
+        self.setIcon(get_icon("key", 16))
+        self.setToolTip(TR("var_insert_tip"))
+        self.setPopupMode(QToolButton.InstantPopup)
+        menu = QMenu(self)
+        for value, desc_key in SFX_VARIABLES:
+            act = menu.addAction(f"{value}　—　{TR(desc_key)}")
+            act.triggered.connect(lambda _=False, v=value: self._insert(v))
+        self.setMenu(menu)
+
+    def _insert(self, value: str):
+        w = self.target
+        if isinstance(w, QPlainTextEdit):
+            w.textCursor().insertText(value)
+            w.setFocus()
+        elif isinstance(w, QLineEdit):
+            pos = w.cursorPosition()
+            text = w.text()
+            w.setText(text[:pos] + value + text[pos:])
+            w.setCursorPosition(pos + len(value))
+            w.setFocus()
 
 
 class PathInput(QWidget):

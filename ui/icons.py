@@ -45,6 +45,11 @@ ICONS = {
     "reset": _S + '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>' + _E,
     "copy": _S + '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>' + _E,
     "help": _S + '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7"/><path d="M12 17h.01"/>' + _E,
+    "folder_open": _S + '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H5"/><path d="M3 7v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2l-3-8H3z"/>' + _E,
+    "compress": _S + '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v4M12 17v4"/><path d="M9 7l3-2 3 2M9 17l3 2 3-2"/><path d="M8 12h8"/>' + _E,
+    "swap": _S + '<path d="M4 7h13l-3-3M20 17H7l3 3"/><path d="M4 7v3M20 17v-3"/>' + _E,
+    "package": _S.replace('stroke-width="1.8"', 'stroke-width="2.2"') + '<path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M12 11v8M4.5 7.5L12 11l7.5-3.5"/><path d="M12 3v4"/>' + _E,
+    "shield_check": _S + '<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>' + _E,
 }
 
 

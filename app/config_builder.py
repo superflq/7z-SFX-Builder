@@ -153,17 +153,24 @@ class SFXProject:
     delete_entries: list = field(default_factory=list)    # DeleteEntry
     shortcut_entries: list = field(default_factory=list)  # ShortcutEntry
     env_entries: list = field(default_factory=list)       # EnvEntry
+    # ---- 高级指令（26.06 对齐）----
+    directory: str = ""              # Directory：RunProgram 的工作目录（仅第一条生效）
+    progress: str = ""               # Progress："yes"/"no"（"no" 等同 GUIMode=2，被 GUIMode 覆盖）
+    exec_onload_entries: list = field(default_factory=list)  # ExecuteOnLoad（SFX 启动即执行）
+    preextract_entries: list = field(default_factory=list)   # PreExtract / PreExtractX（解压前执行）
+    mask_include: list = field(default_factory=list)         # ExtractMaskInclude 掩码
+    mask_exclude: list = field(default_factory=list)         # ExtractMaskExclude 掩码
     # ---- 自解压文件页 ----
     use_ext_cfg: bool = False
     ext_cfg_file: str = ""
     archive: str = ""
-    archive_checked: bool = False
+    archive_checked: bool = True
     sfx_module: str = ""
-    module_checked: bool = False
+    module_checked: bool = True
     sfx_name: str = ""
-    name_checked: bool = False
+    name_checked: bool = True
     sfx_icon: str = ""
-    icon_checked: bool = False
+    icon_checked: bool = True
     use_default_module: bool = True
     default_module: str = "7zsd_LZMA2"
     use_upx: bool = False
@@ -237,6 +244,12 @@ def build_config(p: SFXProject, include_extra: bool = True):
     # ---------- 解压路径 ----------
     if not p.temp_mode and p.install_path:
         main_lines.append(f'InstallPath="{format_path_data(p.install_path)}"')
+
+    # ---------- Directory / Progress（26.06 对齐） ----------
+    if p.directory:
+        main_lines.append(f'Directory="{format_path_data(p.directory)}"')
+    if p.progress:
+        flag_lines.append(f'Progress="{p.progress}"')
 
     # ---------- Title ----------
     if p.win_title:
@@ -312,6 +325,14 @@ def build_config(p: SFXProject, include_extra: bool = True):
         title2_lines.append(f'ExtractCancelText="{p.extract_cancel_text}"')
 
     # ---------- 运行 / 删除 / 快捷方式（ExecuteFile 独立提前，原版 $uEXC） ----------
+    for e in p.exec_onload_entries:
+        exc_lines.append(format_run_line(e))
+    for e in p.preextract_entries:
+        exc_lines.append(format_run_line(e))
+    for m in p.mask_include:
+        exc_lines.append(f'ExtractMaskInclude="{m}"')
+    for m in p.mask_exclude:
+        exc_lines.append(f'ExtractMaskExclude="{m}"')
     for e in p.run_entries:
         if e.param == "ExecuteFile":
             exc_lines.append(format_run_line(e))

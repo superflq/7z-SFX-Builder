@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QPushButton, QStatusBar, QTabWidget, QVBoxLayout, QWidget,
 )
 
-from app.config_builder import CFG_HEADER, SFXProject, build_config
+from app.config_builder import SFXProject, build_config
 from app.config_loader import detect_cfg_valid, parse_config
 from app.language import TR
 from app.settings import Settings
@@ -86,6 +86,7 @@ class MainWindow(QMainWindow):
         for tab in self.tabs_widgets:
             tab.changed.connect(self._on_tab_changed)
         self.tab_sfx.make_requested.connect(self.start_build)
+        self.tab_sfx.ext_cfg_changed.connect(self.on_ext_cfg_changed)
 
     def _build_actions(self):
         def act(icon, key, slot, shortcut=None):
@@ -100,6 +101,7 @@ class MainWindow(QMainWindow):
         self.act_saveas = act("saveas", "tb_saveas", self.on_save_as)
         self.act_close = act("close", "tb_close", self.on_close_file)
         self.act_test = act("test", "tb_test", self.on_test)
+        self.act_test.setToolTip(TR("tb_test_tip"))
         self.act_preset = act("preset", "tb_preset", self.on_preset_manager)
         self.act_makesfx = act("sfx", "tb_makesfx", self.start_build, "Ctrl+B")
         self.act_opts = act("options", "tb_opts", self.on_options)
@@ -261,6 +263,16 @@ class MainWindow(QMainWindow):
 
     def update_output(self):
         self.collect_all()
+        # 使用外部配置文件时直接展示其内容
+        if self.project.use_ext_cfg and self.project.ext_cfg_file \
+                and os.path.isfile(self.project.ext_cfg_file):
+            try:
+                text = self._read_config_text(self.project.ext_cfg_file)
+            except OSError:
+                text = None
+            if text:
+                self.tab_output.set_text(text)
+                return
         basic, _ = build_config(self.project)
         self.tab_output.set_text(basic)
 
@@ -290,27 +302,8 @@ class MainWindow(QMainWindow):
     @staticmethod
     def _read_config_text(path: str) -> str | None:
         """读取 .txt/.ini 或 exe 内嵌配置行（;!@Install@!UTF-8! 段 + 附加行）。"""
-        with open(path, "rb") as f:
-            data = f.read()
-        idx = data.find(CFG_HEADER.encode("utf-8"))
-        if idx == -1:
-            return None
-        chunk = data[idx:].decode("utf-8", errors="replace")
-        out: list[str] = []
-        footer_seen = False
-        for line in chunk.splitlines():
-            s = line.rstrip("\r")
-            if not footer_seen:
-                out.append(s)
-                if s.startswith(";!@InstallEnd@!"):
-                    footer_seen = True
-            elif s.startswith("7zSFXBuilder_"):
-                out.append(s)
-            elif not s.strip():
-                continue
-            else:
-                break
-        return "\n".join(out)
+        from app.sfx_splitter import read_config_text
+        return read_config_text(path)
 
     def _confirm_if_dirty(self) -> bool:
         """未保存时询问。返回 False 表示用户取消操作。"""
@@ -347,6 +340,47 @@ class MainWindow(QMainWindow):
         if self.settings.load_main()["auto_select_module"] and \
                 not self.project.sfx_module:
             self.project.use_default_module = True
+        # 打开 SFX exe：纯 Python 拆解出 sfx.sfx / sfx.7z / sfx.ico / sfx.txt
+        # （替代 SFXSPLIT.EXE），解压到 %TEMP%\7zSFXBuilder_N\sfx_files\
+        if path.lower().endswith(".exe"):
+            from app.sfx_splitter import split_sfx
+            try:
+                parts = split_sfx(path)
+            except OSError:
+                parts = None
+            if parts:
+                p = self.project
+                p.archive = parts.get("archive", p.archive)
+                p.archive_checked = True
+                p.sfx_module = parts.get("module", p.sfx_module)
+                p.module_checked = True
+                p.use_default_module = False
+                p.sfx_icon = parts.get("icon", p.sfx_icon)
+                p.icon_checked = True
+                p.sfx_name = path
+                p.name_checked = True
+                self.tab_sfx.set_config_source(parts["config"])
+        self.cur_file = path
+        self.apply_all()
+        self._push_mru(path)
+        self._set_status(path)
+
+    def on_ext_cfg_changed(self, path: str):
+        """选择外部配置文件：替换现有配置（重置「配置脚本」页签）。"""
+        if self._loading:
+            return
+        try:
+            text = self._read_config_text(path)
+        except OSError as exc:
+            QMessageBox.critical(self, TR("error"), str(exc))
+            return
+        if text is None or not detect_cfg_valid(text):
+            QMessageBox.warning(self, TR("warning"), TR("msg_invalid_cfg", path))
+            return
+        self._reset_project()
+        parse_config(text, self.project)
+        self.project.use_ext_cfg = True
+        self.project.ext_cfg_file = path
         self.cur_file = path
         self.apply_all()
         self._push_mru(path)
@@ -458,6 +492,25 @@ class MainWindow(QMainWindow):
         self.collect_all()
         p = self.project
         opts = self.settings.load_main()
+        # 配置校验器：构建前静态检查（error 阻断，warn 可继续）
+        from app.config_validator import validate_project, format_issues
+        issues = validate_project(p, self.app_dir)
+        if issues:
+            errors = [m for lv, _m in issues if lv == "error"]
+            box = QMessageBox(self)
+            box.setWindowTitle(TR("validate_title"))
+            if errors:
+                box.setIcon(QMessageBox.Critical)
+                box.setText(TR("validate_blocked", format_issues(issues)))
+                box.exec()
+                return
+            box.setIcon(QMessageBox.Warning)
+            box.setText(TR("validate_warnings", format_issues(issues)))
+            cont = box.addButton(TR("continue_build"), QMessageBox.AcceptRole)
+            box.addButton(TR("cancel"), QMessageBox.RejectRole)
+            box.exec()
+            if box.clickedButton() is not cont:
+                return
         # 模块校验
         if not p.sfx_module and not p.use_default_module:
             self.show_error("sfxmod_missing")

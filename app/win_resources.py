@@ -128,6 +128,73 @@ def enum_resource_names(exe_path: str, res_type: int) -> list:
     return out
 
 
+def load_resource_data(exe_path: str, res_type: int, name, lang: int = 0) -> bytes | None:
+    """读取 exe 中指定资源的二进制数据（LoadLibraryExW 数据文件模式）。"""
+    name_arg = name if isinstance(name, int) else ctypes.c_wchar_p(name)
+    hmod = kernel32.LoadLibraryExW(exe_path, None, 2)  # LOAD_LIBRARY_AS_DATAFILE
+    if not hmod:
+        return None
+    try:
+        hres = kernel32.FindResourceExW(hmod, res_type, name_arg, lang)
+        if not hres:
+            return None
+        hglob = kernel32.LoadResource(hmod, hres)
+        if not hglob:
+            return None
+        ptr = kernel32.LockResource(hglob)
+        size = kernel32.SizeofResource(hmod, hres)
+        if not ptr or not size:
+            return None
+        return ctypes.string_at(ptr, size)
+    finally:
+        kernel32.FreeLibrary(hmod)
+
+
+def extract_icon_ico(exe_path: str, out_path: str) -> bool:
+    """把 exe 第一个图标组导出为标准 .ico 文件。
+
+    读取 RT_GROUP_ICON 头（GRPICONDIR/GRPICONENTRY）并逐项加载 RT_ICON
+    图像数据，重组成 ICO 容器写出。成功返回 True。
+    """
+    groups = enum_resource_names(exe_path, RT_GROUP_ICON)
+    if not groups:
+        return False
+    group_name, group_lang = groups[0]
+    group = load_resource_data(exe_path, RT_GROUP_ICON, group_name, group_lang)
+    if not group or len(group) < 6:
+        return False
+    _reserved, _type, count = struct.unpack("<HHH", group[:6])
+    if count == 0:
+        return False
+    images: list[bytes] = []
+    entries: list[tuple] = []
+    offset = 6
+    for i in range(count):
+        (width, height, colors, _r, planes, bitcount,
+         size, nid) = struct.unpack("<BBBBHHIH", group[offset:offset + 14])
+        img = load_resource_data(exe_path, RT_ICON, nid, group_lang)
+        if not img:
+            img = load_resource_data(exe_path, RT_ICON, nid)
+        if not img:
+            return False
+        entries.append((width, height, colors, planes, bitcount, len(img)))
+        images.append(img)
+        offset += 14
+    # 重组 ICO 容器：6 字节头 + count*16 目录项 + 图像数据
+    ico = struct.pack("<HHH", 0, 1, count)
+    data_offset = 6 + 16 * count
+    running = data_offset
+    for (width, height, colors, planes, bitcount, size) in entries:
+        ico += struct.pack("<BBBBHHII", width, height, colors, 0,
+                           planes, bitcount, size, running)
+        running += size
+    for img in images:
+        ico += img
+    with open(out_path, "wb") as f:
+        f.write(ico)
+    return True
+
+
 def _update_resource(hupdate, res_type, res_name, lang, data: bytes | None):
     """更新/删除（data=None）一个资源。"""
     type_arg = res_type
@@ -335,38 +402,38 @@ def update_versioninfo(exe_path: str, fields: dict, file_version: str = "") -> N
 
 
 def extract_icon(exe_path: str, ico_out_path: str) -> None:
-    """从 exe 提取第一个图标组并保存为 .ico。"""
-    groups = enum_resource_names(exe_path, RT_GROUP_ICON)
-    if not groups:
+    """从 exe 提取第一个图标组并保存为 .ico（多尺寸完整导出）。"""
+    if not extract_icon_ico(exe_path, ico_out_path):
         raise OSError("没有可提取的图标")
-    # 使用 7z 提取资源方式复杂，这里用 LoadLibraryEx + FindResource 读取
-    hmod = kernel32.LoadLibraryExW(exe_path, None, 2)
-    if not hmod:
-        raise OSError("LoadLibraryExW failed")
-    try:
-        gname, glang = groups[0]
-        name_arg = ctypes.c_wchar_p(gname) if isinstance(gname, str) else gname
-        hres = kernel32.FindResourceExW(hmod, RT_GROUP_ICON, name_arg, glang)
-        if not hres:
-            raise OSError("FindResourceExW failed")
-        size = kernel32.SizeofResource(hmod, hres)
-        hglobal = kernel32.LoadResource(hmod, hres)
-        ptr = kernel32.LockResource(hglobal)
-        group_data = ctypes.string_at(ptr, size)
-        res_id = struct.unpack("<H", group_data[12:14])[0]  # 第一个 nID
-        hres2 = kernel32.FindResourceW(hmod, res_id, RT_ICON)
-        if not hres2:
-            raise OSError("FindResourceW(RT_ICON) failed")
-        size2 = kernel32.SizeofResource(hmod, hres2)
-        hglobal2 = kernel32.LoadResource(hmod, hres2)
-        ptr2 = kernel32.LockResource(hglobal2)
-        img = ctypes.string_at(ptr2, size2)
-        # 读取图像尺寸信息重建 ICO 头
-        width = ctypes.string_at(ptr2, 4)[0] or 32
-        height = ctypes.string_at(ptr2 + 1, 1)[0] or 32
-        header = struct.pack("<HHH", 0, 1, 1)
-        entry = struct.pack("<BBBBHHII", width % 256, height % 256, 0, 0, 1, 32, len(img), 22)
-        with open(ico_out_path, "wb") as f:
-            f.write(header + entry + img)
-    finally:
-        kernel32.FreeLibrary(hmod)
+
+
+def read_versioninfo_fields(exe_path: str) -> dict | None:
+    """用 version.dll 读取 exe 的 StringFileInfo 键值（权威解析）。
+
+    返回 {"FileVersion":..., "ProductName":..., ..., "_translation": "040904b0"}
+    或 None（无版本资源 / 解析失败）。
+    """
+    version = ctypes.WinDLL("version.dll", use_last_error=True)
+    size = version.GetFileVersionInfoSizeW(exe_path, None)
+    if not size:
+        return None
+    buf = ctypes.create_string_buffer(size)
+    if not version.GetFileVersionInfoW(exe_path, 0, size, buf):
+        return None
+    val = ctypes.c_void_p()
+    vlen = ctypes.c_int()
+    if not version.VerQueryValueW(buf, "\\VarFileInfo\\Translation",
+                                 ctypes.byref(val), ctypes.byref(vlen)) or not vlen.value:
+        return None
+    lang, cp = ctypes.cast(val, ctypes.POINTER(ctypes.c_uint16 * 2)).contents
+    translation = f"{lang:04x}{cp:04x}"
+    out: dict = {}
+    for key in ("FileVersion", "ProductVersion", "CompanyName", "FileDescription",
+                "ProductName", "Comments", "LegalCopyright", "LegalTrademarks",
+                "InternalName", "OriginalFileName", "SpecialBuild", "PrivateBuild"):
+        sub = f"\\StringFileInfo\\{translation}\\{key}"
+        if version.VerQueryValueW(buf, sub, ctypes.byref(val), ctypes.byref(vlen)) \
+                and val.value:
+            out[key] = ctypes.wstring_at(val.value)
+    out["_translation"] = translation
+    return out

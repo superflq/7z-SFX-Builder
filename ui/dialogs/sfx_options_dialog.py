@@ -1,24 +1,63 @@
-"""7-Zip 压缩选项对话框（等级/方式/字典/固实，对应截图 13）。
+"""自解压文件选项对话框（对应原版截图 5/6/7/8）。
 
-约定：SfxOptionsDialog.get_options(parent, level, method, dict, block)
--> 对话框实例或 None；Accepted 时读取 dlg.options（dict）。
+三个分组：
+1. 用 UPX 压缩自解压模块：调用 3rdParty\\UPX\\upx.exe，参数下拉可选；
+   打开时自动检测随包 UPX 版本，提示 --all-methods / --ultra-brute 等
+   参数是否受支持（--all-methods 需 UPX >= 4.0）。
+2. 使用下列自解压模块：扫描 3rdParty\\Modules\\*.sfx 供选择，
+   选中结果保存到配置.ini（DefaultSFXMod）；信息按钮查看模块详情。
+3. 7-Zip：路径默认 3rdParty\\7z.exe，可修改；「7-Zip 配置」对话框
+   按最新 26.06 版本提供压缩等级 / 算法 / 字典 / 固实块下拉选项。
 """
 from __future__ import annotations
 
+import os
+import re
+import subprocess
+
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QFormLayout, QVBoxLayout,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
+    QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout,
 )
 
 from app.language import TR
+from ui.icons import get_icon
 
 LEVELS = ["Store", "Fastest", "Fast", "Normal", "Maximum", "Ultra"]
+# 26.06 模块支持 LZMA/LZMA2/PPMd/BZip2/Deflate/Deflate64 打包方法
 METHODS = ["LZMA", "LZMA2", "PPMd", "BZip2", "Deflate", "Deflate64"]
 DICTS = ["1 MB", "2 MB", "4 MB", "8 MB", "16 MB", "32 MB", "64 MB",
-         "128 MB", "256 MB"]
-BLOCKS = ["Solid", "1 MB", "2 MB", "4 MB", "8 MB", "16 MB", "32 MB", "64 MB"]
+         "128 MB", "256 MB", "512 MB", "1536 MB"]
+BLOCKS = ["Solid", "Non-solid", "1 MB", "2 MB", "4 MB", "8 MB", "16 MB",
+          "32 MB", "64 MB"]
+UPX_PRESETS = [
+    "--best --all-methods", "--brute", "--ultra-brute",
+    "-1", "-2", "-3", "-4", "-5", "-6", "-7", "-8", "-9", "--best",
+]
+# --all-methods / --ultra-brute 需要的最低 UPX 版本
+_UPX_MIN_VER = {"--all-methods": (4, 0), "--ultra-brute": (3, 96)}
 
 
-class SfxOptionsDialog(QDialog):
+def _upx_version(upx_exe: str) -> tuple | None:
+    """读取随包 UPX 版本，如 (5, 0, 2)；不可用返回 None。"""
+    if not os.path.isfile(upx_exe):
+        return None
+    try:
+        r = subprocess.run([upx_exe, "--version"], capture_output=True,
+                           creationflags=subprocess.CREATE_NO_WINDOW, timeout=10)
+        m = re.search(r"upx ([\d.]+)",
+                      (r.stdout or b"").decode("utf-8", "replace"), re.I)
+        if not m:
+            return None
+        return tuple(int(x) for x in m.group(1).split(".") if x.isdigit())
+    except Exception:
+        return None
+
+
+class ZipConfigDialog(QDialog):
+    """7-Zip 压缩配置（按 26.06 版本提供选项）。"""
+
     def __init__(self, parent=None, level="Ultra", method="LZMA2",
                  dict_size="64 MB", block="Solid"):
         super().__init__(parent)
@@ -31,6 +70,7 @@ class SfxOptionsDialog(QDialog):
             cmb = QComboBox()
             cmb.addItems(items)
             cmb.setCurrentText(current if current in items else items[-1])
+            cmb.setEditable(True)
             return cmb
 
         self.cmb_level = _combo(LEVELS, level)
@@ -50,15 +90,175 @@ class SfxOptionsDialog(QDialog):
 
     def accept(self):
         self.options = {
-            "level": self.cmb_level.currentText(),
-            "method": self.cmb_method.currentText(),
-            "dict": self.cmb_dict.currentText(),
-            "block": self.cmb_block.currentText(),
+            "level": self.cmb_level.currentText().strip(),
+            "method": self.cmb_method.currentText().strip(),
+            "dict": self.cmb_dict.currentText().strip(),
+            "block": self.cmb_block.currentText().strip(),
         }
         super().accept()
 
     @staticmethod
     def get_options(parent, level, method, dict_size, block):
-        dlg = SfxOptionsDialog(parent, level, method, dict_size, block)
+        dlg = ZipConfigDialog(parent, level, method, dict_size, block)
         dlg.exec()
         return dlg if dlg.result() == QDialog.Accepted else None
+
+
+# 兼容旧引用（tests / 其他模块可能用旧名）
+SfxOptionsDialog = ZipConfigDialog
+
+
+class SfxFileOptionsDialog(QDialog):
+    """自解压文件选项（UPX / 自解压模块 / 7-Zip 三组）。"""
+
+    def __init__(self, parent, app_dir: str, project):
+        super().__init__(parent)
+        self.app_dir = app_dir
+        self.setWindowTitle(TR("btn_sfx_options"))
+        self.setMinimumWidth(480)
+        lay = QVBoxLayout(self)
+
+        # ---- UPX ----
+        grp_upx = QGroupBox(TR("sfxopt_upx_group"))
+        upx_lay = QVBoxLayout(grp_upx)
+        self.chk_upx = QCheckBox(TR("sfxopt_use_upx"))
+        self.chk_upx.setChecked(project.use_upx)
+        upx_lay.addWidget(self.chk_upx)
+        self.cmb_upx = QComboBox()
+        self.cmb_upx.setEditable(True)
+        self.cmb_upx.addItems(UPX_PRESETS)
+        self.cmb_upx.setCurrentText(
+            project.upx_commands if project.upx_commands in UPX_PRESETS
+            or project.upx_commands else UPX_PRESETS[0])
+        upx_lay.addWidget(self.cmb_upx)
+        self.lbl_upx_note = QLabel()
+        self.lbl_upx_note.setWordWrap(True)
+        self.lbl_upx_note.setStyleSheet("color: #6b7280; font-size: 12px;")
+        self._upx_ver = _upx_version(os.path.join(app_dir, "3rdParty", "UPX", "upx.exe"))
+        self._update_upx_note()
+        self.cmb_upx.currentTextChanged.connect(lambda _t: self._update_upx_note())
+        upx_lay.addWidget(self.lbl_upx_note)
+        lay.addWidget(grp_upx)
+
+        # ---- 自解压模块 ----
+        grp_mod = QGroupBox(TR("sfxopt_mod_group"))
+        mod_lay = QVBoxLayout(grp_mod)
+        self.chk_default_mod = QCheckBox(TR("sfxopt_use_default_mod"))
+        self.chk_default_mod.setChecked(project.use_default_module)
+        mod_lay.addWidget(self.chk_default_mod)
+        mod_row = QHBoxLayout()
+        self.cmb_mod = QComboBox()
+        self.modules_dir = os.path.join(app_dir, "3rdParty", "Modules")
+        names = sorted(os.path.splitext(f)[0] for f in os.listdir(self.modules_dir)
+                       if f.lower().endswith(".sfx")) \
+            if os.path.isdir(self.modules_dir) else []
+        self.cmb_mod.addItems(names)
+        if project.default_module in names:
+            self.cmb_mod.setCurrentText(project.default_module)
+        elif names:
+            self.cmb_mod.setCurrentText(project.default_module or names[0])
+        mod_row.addWidget(self.cmb_mod, 1)
+        btn_info = QPushButton()
+        btn_info.setObjectName("iconBtn")
+        btn_info.setIcon(get_icon("info", 16))
+        btn_info.setToolTip(TR("sfxinfo_title"))
+        btn_info.clicked.connect(self._on_module_info)
+        mod_row.addWidget(btn_info)
+        mod_lay.addLayout(mod_row)
+        note = QLabel(TR("sfxopt_mod_note"))
+        note.setWordWrap(True)
+        note.setStyleSheet("color: #6b7280; font-size: 12px;")
+        mod_lay.addWidget(note)
+        lay.addWidget(grp_mod)
+
+        # ---- 7-Zip ----
+        grp_7z = QGroupBox("7-Zip")
+        z7_lay = QVBoxLayout(grp_7z)
+        p_row = QHBoxLayout()
+        p_row.addWidget(QLabel(TR("sfxopt_7z_path")))
+        self.inp_7z = QLineEdit(os.path.join(app_dir, "3rdParty", "7z.exe"))
+        p_row.addWidget(self.inp_7z, 1)
+        btn_browse = QPushButton()
+        btn_browse.setObjectName("iconBtn")
+        btn_browse.setIcon(get_icon("folder", 16))
+        btn_browse.setToolTip(TR("browse"))
+        btn_browse.clicked.connect(self._browse_7z)
+        p_row.addWidget(btn_browse)
+        z7_lay.addLayout(p_row)
+        cfg_row = QHBoxLayout()
+        btn_cfg = QPushButton(TR("sfxopt_7z_cfg"))
+        btn_cfg.setIcon(get_icon("compress", 16))
+        btn_cfg.clicked.connect(self._on_zip_config)
+        cfg_row.addWidget(btn_cfg)
+        cfg_row.addStretch(1)
+        z7_lay.addLayout(cfg_row)
+        self.sz_opts = {"level": project.sz_level, "method": project.sz_method,
+                        "dict": project.sz_dict, "block": project.sz_block}
+        self.lbl_7z_cfg = QLabel(self._sz_summary())
+        self.lbl_7z_cfg.setStyleSheet("color: #6b7280; font-size: 12px;")
+        z7_lay.addWidget(self.lbl_7z_cfg)
+        lay.addWidget(grp_7z)
+
+        box = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        box.accepted.connect(self.accept)
+        box.rejected.connect(self.reject)
+        lay.addWidget(box)
+
+    # ---- UPX ----
+    def _update_upx_note(self):
+        ver = self._upx_ver
+        cmds = self.cmb_upx.currentText()
+        warnings = []
+        if ver is None:
+            warnings.append(TR("sfxopt_upx_missing"))
+        else:
+            ver_str = ".".join(map(str, ver))
+            for opt, minv in _UPX_MIN_VER.items():
+                if opt in cmds and ver < minv:
+                    warnings.append(TR("sfxopt_upx_unsupported", opt, ver_str))
+        if warnings:
+            self.lbl_upx_note.setText("⚠ " + "；".join(warnings))
+            self.lbl_upx_note.setStyleSheet("color: #d97706; font-size: 12px;")
+        else:
+            note = TR("sfxopt_upx_ok", ".".join(map(str, ver))) if ver \
+                else TR("sfxopt_upx_missing")
+            self.lbl_upx_note.setText(note)
+            self.lbl_upx_note.setStyleSheet("color: #6b7280; font-size: 12px;")
+
+    # ---- 模块 ----
+    def _on_module_info(self):
+        from ui.dialogs.sfx_info_dialog import SfxInfoDialog
+        path = os.path.join(self.modules_dir,
+                            self.cmb_mod.currentText() + ".sfx")
+        if os.path.isfile(path):
+            SfxInfoDialog(self, path).exec()
+
+    # ---- 7-Zip ----
+    def _browse_7z(self):
+        path, _ = QFileDialog.getOpenFileName(self, TR("browse"),
+                                              self.inp_7z.text(),
+                                              TR("filter_exe"))
+        if path:
+            self.inp_7z.setText(path)
+
+    def _on_zip_config(self):
+        dlg = ZipConfigDialog(self, self.sz_opts["level"], self.sz_opts["method"],
+                              self.sz_opts["dict"], self.sz_opts["block"])
+        if dlg.exec() == QDialog.Accepted and dlg.options:
+            self.sz_opts = dlg.options
+            self.lbl_7z_cfg.setText(self._sz_summary())
+
+    def _sz_summary(self) -> str:
+        o = self.sz_opts
+        return TR("sfxopt_7z_summary", o["level"], o["method"], o["dict"], o["block"])
+
+    def accept(self):
+        self.options = {
+            "use_upx": self.chk_upx.isChecked(),
+            "upx_commands": self.cmb_upx.currentText().strip(),
+            "use_default_mod": self.chk_default_mod.isChecked(),
+            "default_module": self.cmb_mod.currentText().strip(),
+            "7z_path": self.inp_7z.text().strip(),
+            **self.sz_opts,
+        }
+        super().accept()
