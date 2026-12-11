@@ -169,28 +169,6 @@ SetEnvironment="APPHOME={app}"
 
 打开 exe 时，程序以纯 Python 扫描文件中 `;!@Install@!UTF-8!` 段与后续的 `7zSFXBuilder_*` 行来还原工程，无需调用 SFXSPLIT.EXE。
 
-## 截图
-
-原版界面截图共 13 张，位于**本仓库之外**的 `7z SFX Builder\截图\` 目录。下列相对路径仅在本机目录结构下有效：
-
-| 截图 | 预览 |
-|---|---|
-| 1 | ![截图 1](../截图/1.png) |
-| 2 | ![截图 2](../截图/2.png) |
-| 3 | ![截图 3](../截图/3.png) |
-| 4 | ![截图 4](../截图/4.png) |
-| 5 | ![截图 5](../截图/5.png) |
-| 6 | ![截图 6](../截图/6.png) |
-| 7 | ![截图 7](../截图/7.png) |
-| 8 | ![截图 8](../截图/8.png) |
-| 9 | ![截图 9](../截图/9.png) |
-| 10 | ![截图 10](../截图/10.png) |
-| 11 | ![截图 11](../截图/11.png) |
-| 12 | ![截图 12](../截图/12.png) |
-| 13 | ![截图 13](../截图/13.png) |
-
-> 发布到 GitHub 前，请将需要展示的截图复制到仓库内的 `docs/screenshots/`，并把上面的图片链接改为 `docs/screenshots/1.png` 等仓库内相对路径；否则外部访客将看不到图片。
-
 ## 致谢与许可
 
 - 原版作者 **Igor Rock**（SourceForge 项目 <https://sourceforge.net/projects/s-zipsfxbuilder/>，v2.1）；AutoIt3 中文化修改版源码归档见 [Release v2.5.0.5](https://github.com/superflq/7z-SFX-Builder/releases/tag/v2.5.0.5)。
