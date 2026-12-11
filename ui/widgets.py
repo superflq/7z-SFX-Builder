@@ -106,7 +106,7 @@ class PathInput(QWidget):
 
 
 class ListButtons(QWidget):
-    """添加/编辑/删除/上移/下移 垂直按钮组。"""
+    """添加/编辑/删除/上移/下移 垂直按钮组（图标+文字）。"""
     actions = ("add", "edit", "delete", "up", "down")
 
     def __init__(self, parent=None, with_move=True):
@@ -120,10 +120,10 @@ class ListButtons(QWidget):
         if with_move:
             spec += [("up", "up", "#6b7280"), ("down", "down", "#6b7280")]
         for key, icon, color in spec:
-            b = QToolButton()
-            b.setIcon(get_icon(icon, 20, color))
-            b.setToolTip(TR("btn_" + key) if key in ("add", "edit", "delete", "up", "down") else key)
-            b.setAutoRaise(True)
+            label_key = "btn_del" if key == "delete" else "btn_" + key
+            b = QPushButton(f" {TR(label_key)}")
+            b.setIcon(get_icon(icon, 16, color))
+            b.setToolTip(TR(label_key))
             self.buttons[key] = b
             lay.addWidget(b)
         if with_move:

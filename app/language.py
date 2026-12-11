@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.1.0.1 (Python 版)",
+        "app_title": "7z SFX Builder v3.1.0.2 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -48,7 +48,6 @@ LANG = {
         "btn_add": "添加", "btn_edit": "编辑", "btn_del": "删除", "btn_delall": "删除全部",
         "btn_up": "上移", "btn_down": "下移",
         # 自解压文件页
-        "lbl_cfgfile": "配置文件：", "chk_use_extcfg": "使用选中的配置文件",
         "grp_sfxfile": "自解压文件",
         "lbl_archive": "7z 解压文件：", "lbl_sfxmod": "自解压模块：", "lbl_sfxpath": "自解压文件输出路径：",
         "lbl_sfxicon": "自解压文件图标：",
@@ -56,12 +55,11 @@ LANG = {
         "btn_open_mainpath": "打开主路径", "btn_run_test": "运行测试",
         "btn_edit_archive": "压缩文件的修改", "btn_replace": "浏览替换",
         "lbl_cfgscript": "当前配置脚本：",
-        "desc_extcfg": "勾选后构建时使用所选配置文件替代当前配置；选择文件将重置「配置脚本」页签。",
         "desc_sfxname": "最终生成的自解压文件（exe）保存位置；「浏览」可更改输出目录与文件名，「运行测试」直接运行该文件。",
         "desc_archive": "打开自解压文件时自动解出的内嵌压缩包 sfx.7z；可增加/删除/移动内容或整体替换后用于重新打包。",
         "desc_module": "SFX 模块（决定解压界面与压缩内核），打开自解压文件时自动解出 sfx.sfx；可查看模块信息或替换。",
         "desc_icon": "生成 exe 所使用的图标，打开自解压文件时自动解出 sfx.ico；替换后右下角实时预览。",
-        "desc_cfgscript": "当前 SFX 配置脚本（打开自解压文件时解出的 sfx.txt）；「浏览替换」可选择其他配置文件并重置「配置脚本」。",
+        "desc_cfgscript": "当前 SFX 配置脚本（打开自解压文件时解出的 sfx.txt）。在此填入其他配置文件路径（或「浏览替换」选择），构建时将以该文件替代下方所有页签设置；清空则恢复使用各页签配置。",
         "arcedit_title": "压缩文件设置", "arcedit_hint": "您可以使用拖放功能添加文件或文件夹",
         "arcedit_replace": "仅使用指定文件夹中的文件或文件夹（完全替换原压缩包内容）",
         "arcedit_archive": "压缩文件：", "arcedit_no_items": "请先添加要写入的文件或文件夹。",
@@ -252,7 +250,7 @@ LANG = {
         "msg_saved_ok": "已保存至： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.1.0.1 (Python Edition)",
+        "app_title": "7z SFX Builder v3.1.0.2 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
@@ -289,7 +287,6 @@ LANG = {
         "col_iconfile": "Icon file", "col_iconindex": "Icon index", "col_value": "Value",
         "btn_add": "Add", "btn_edit": "Edit", "btn_del": "Delete", "btn_delall": "Delete All",
         "btn_up": "Move Up", "btn_down": "Move Down",
-        "lbl_cfgfile": "Config file:", "chk_use_extcfg": "Use selected config file",
         "grp_sfxfile": "SFX file",
         "lbl_archive": "7z archive:", "lbl_sfxmod": "SFX module:", "lbl_sfxpath": "SFX output path:",
         "lbl_sfxicon": "SFX icon:",
@@ -297,12 +294,11 @@ LANG = {
         "btn_open_mainpath": "Open folder", "btn_run_test": "Run test",
         "btn_edit_archive": "Edit archive", "btn_replace": "Replace...",
         "lbl_cfgscript": "Current config script:",
-        "desc_extcfg": "When checked, the selected config file replaces the current config script on build; picking a file resets the Config Script tab.",
         "desc_sfxname": "Where the final SFX exe is saved; Browse changes the output folder and file name, Run test executes it.",
         "desc_archive": "The embedded archive (sfx.7z) extracted when opening an SFX; add/remove/move entries or fully replace its content before repacking.",
         "desc_module": "The SFX module (defines UI and compression kernel), extracted as sfx.sfx when opening an SFX; view info or replace it.",
         "desc_icon": "Icon used by the generated exe, extracted as sfx.ico when opening an SFX; preview updates at bottom-right after replacing.",
-        "desc_cfgscript": "The current SFX config script (sfx.txt extracted from the SFX); Replace picks another config file and resets the Config Script tab.",
+        "desc_cfgscript": "The current SFX config script (sfx.txt extracted from the SFX). Enter another config file path here (or pick one via Replace) to override all other tabs on build; clear it to fall back to the tab settings.",
         "arcedit_title": "Archive Settings", "arcedit_hint": "You can drag and drop files or folders here",
         "arcedit_replace": "Use only files/folders selected below (fully replace archive content)",
         "arcedit_archive": "Archive:", "arcedit_no_items": "Add files or folders first.",

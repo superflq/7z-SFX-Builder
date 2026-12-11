@@ -366,8 +366,13 @@ class MainWindow(QMainWindow):
         self._set_status(path)
 
     def on_ext_cfg_changed(self, path: str):
-        """选择外部配置文件：替换现有配置（重置「配置脚本」页签）。"""
+        """配置脚本行变更：填入有效路径时重置「配置脚本」页签，清空时恢复内置配置。"""
         if self._loading:
+            return
+        path = (path or "").strip()
+        if not path:
+            self.project.use_ext_cfg = False
+            self.project.ext_cfg_file = ""
             return
         try:
             text = self._read_config_text(path)

@@ -11,8 +11,8 @@ import os
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QAction, QFont, QIcon
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout,
-    QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QAbstractItemView, QCheckBox, QDialog, QFileDialog, QFormLayout,
+    QFrame, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
     QListWidget, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QRadioButton,
     QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QToolButton,
     QVBoxLayout, QWidget,
@@ -167,43 +167,6 @@ class TabMain(BaseTab):
         self.chk_vns, self.spin_vns = _num_row("chk_vns", 0, 1)
         form.addRow(self.chk_vns, self.spin_vns)
         root.addLayout(form)
-
-        # 高级指令（26.06 对齐：Directory / Progress / ExtractMask）
-        grp_adv = QGroupBox(TR("grp_advanced"))
-        adv = QFormLayout(grp_adv)
-        adv.setLabelAlignment(Qt.AlignLeft)
-        self.inp_dir = QLineEdit()
-        self.inp_dir.setPlaceholderText(TR("ph_directory"))
-        self._hook(self.inp_dir.textChanged)
-        dir_row = QHBoxLayout()
-        dir_row.addWidget(self.inp_dir, 1)
-        dir_row.addWidget(VarInsertButton(self.inp_dir))
-        adv.addRow(TR("lbl_directory"), dir_row)
-        self.cmb_progress = QComboBox()
-        self.cmb_progress.addItem(TR("progress_default"), "")
-        self.cmb_progress.addItem("yes", "yes")
-        self.cmb_progress.addItem("no", "no")
-        self._hook(self.cmb_progress.currentIndexChanged)
-        adv.addRow(TR("lbl_progress"), self.cmb_progress)
-        masks_row = QHBoxLayout()
-        inc_col = QVBoxLayout()
-        inc_col.addWidget(QLabel(TR("lbl_mask_include")))
-        self.txt_mask_inc = QPlainTextEdit()
-        self.txt_mask_inc.setPlaceholderText(TR("ph_masks"))
-        self.txt_mask_inc.setMaximumHeight(56)
-        self._hook(self.txt_mask_inc.textChanged)
-        inc_col.addWidget(self.txt_mask_inc)
-        exc_col = QVBoxLayout()
-        exc_col.addWidget(QLabel(TR("lbl_mask_exclude")))
-        self.txt_mask_exc = QPlainTextEdit()
-        self.txt_mask_exc.setPlaceholderText(TR("ph_masks"))
-        self.txt_mask_exc.setMaximumHeight(56)
-        self._hook(self.txt_mask_exc.textChanged)
-        exc_col.addWidget(self.txt_mask_exc)
-        masks_row.addLayout(inc_col)
-        masks_row.addLayout(exc_col)
-        adv.addRow(masks_row)
-        root.addWidget(grp_adv)
         root.addStretch(1)
 
     def on_flags_dialog(self):
@@ -228,12 +191,6 @@ class TabMain(BaseTab):
         p.xdw_enabled, p.xdw = self.chk_xdw.isChecked(), self.spin_xdw.value()
         p.xpw_enabled, p.xpw = self.chk_xpw.isChecked(), self.spin_xpw.value()
         p.vns_enabled, p.vns = self.chk_vns.isChecked(), self.spin_vns.value()
-        p.directory = self.inp_dir.text().strip()
-        p.progress = self.cmb_progress.currentData() or ""
-        p.mask_include = [ln.strip() for ln in self.txt_mask_inc.toPlainText().splitlines()
-                          if ln.strip()]
-        p.mask_exclude = [ln.strip() for ln in self.txt_mask_exc.toPlainText().splitlines()
-                          if ln.strip()]
 
     def apply(self, p: SFXProject) -> None:
         for i, rb in enumerate(self.rb_om):
@@ -254,11 +211,6 @@ class TabMain(BaseTab):
         self.spin_xpw.setValue(p.xpw)
         self.chk_vns.setChecked(p.vns_enabled)
         self.spin_vns.setValue(p.vns)
-        self.inp_dir.setText(p.directory)
-        idx = self.cmb_progress.findData(p.progress or "")
-        self.cmb_progress.setCurrentIndex(idx if idx != -1 else 0)
-        self.txt_mask_inc.setPlainText("\n".join(p.mask_include))
-        self.txt_mask_exc.setPlainText("\n".join(p.mask_exclude))
 
 
 class TabTitleText(BaseTab):
@@ -324,19 +276,22 @@ class TabDialogs(BaseTab):
         for _, key in DIALOG_FIELDS:
             self.list.addItem(TR(key))
         self.list.currentRowChanged.connect(self.on_switch)
-        root.addWidget(self.list)
-        right = QVBoxLayout()
-        self.edit = QPlainTextEdit()
-        self.edit.textChanged.connect(self._on_text_changed)
-        right.addWidget(self.edit, 1)
-        btn_row = QHBoxLayout()
-        btn_row.addStretch(1)
+        left = QVBoxLayout()
+        left.addWidget(self.list, 1)
+        sep = QFrame()
+        sep.setFrameShape(QFrame.HLine)
+        sep.setFrameShadow(QFrame.Sunken)
+        left.addWidget(sep)
         btn_test = QPushButton(TR("dlg_test"))
         btn_test.setObjectName("primary")
         btn_test.setIcon(get_icon("play", 16))
         btn_test.clicked.connect(self.on_test)
-        btn_row.addWidget(btn_test)
-        right.addLayout(btn_row)
+        left.addWidget(btn_test)
+        root.addLayout(left)
+        right = QVBoxLayout()
+        self.edit = QPlainTextEdit()
+        self.edit.textChanged.connect(self._on_text_changed)
+        right.addWidget(self.edit, 1)
         root.addLayout(right, 1)
 
     def _on_text_changed(self):
@@ -657,24 +612,6 @@ class TabSfxFile(BaseTab):
         col.setContentsMargins(12, 12, 12, 10)
         col.setSpacing(10)
 
-        # ---------- 配置文件 ----------
-        cfg_head = QHBoxLayout()
-        cfg_head.addWidget(QLabel(TR("lbl_cfgfile")))
-        cfg_head.addSpacing(12)
-        self.chk_extcfg = QCheckBox(TR("chk_use_extcfg"))
-        self._hook(self.chk_extcfg.toggled)
-        cfg_head.addWidget(self.chk_extcfg)
-        cfg_head.addStretch(1)
-        col.addLayout(cfg_head)
-        col.addWidget(self._desc_label("desc_extcfg"))
-        self.inp_cfg, cfg_btns = self._make_path_row(
-            col, filters=TR("filter_ini"), buttons=("folder_open", "swap"))
-        self.inp_cfg.setEnabled(False)
-        self.chk_extcfg.toggled.connect(self._on_extcfg_toggled)
-        self.inp_cfg.textChanged.connect(self._on_ext_cfg_changed)
-        cfg_btns["folder_open"].clicked.connect(
-            lambda: self._open_dir_of(self.inp_cfg.text()))
-
         # ---------- 自解压文件组 ----------
         grp = QGroupBox(TR("grp_sfxfile"))
         form = QVBoxLayout(grp)
@@ -801,8 +738,11 @@ class TabSfxFile(BaseTab):
         lbl_cs = QLabel(TR("lbl_cfgscript"))
         lbl_cs.setAlignment(Qt.AlignLeading | Qt.AlignVCenter)
         bottom.addWidget(lbl_cs)
+        # 「当前配置脚本」行兼作外部配置文件入口（原顶部「配置文件」块已合并至此）：
+        # 有值 = 构建时使用该配置文件替代当前配置；清空 = 回到内置配置脚本。
         self.inp_cfgscript = QLineEdit()
-        self.inp_cfgscript.setReadOnly(True)
+        self._hook(self.inp_cfgscript.textChanged)
+        self.inp_cfgscript.textChanged.connect(self._on_ext_cfg_changed)
         bottom.addWidget(self.inp_cfgscript, 1)
         btn_cs_open = self._tool_btn("folder_open", "btn_open_mainpath")
         btn_cs_open.clicked.connect(
@@ -895,17 +835,15 @@ class TabSfxFile(BaseTab):
         if path:
             edit.setText(path)
 
-    def _on_extcfg_toggled(self, checked: bool):
-        """切换「使用选中的配置文件」：启用/禁用配置文件输入行。"""
-        self.inp_cfg.setEnabled(checked)
-
     def _on_ext_cfg_changed(self, text: str):
-        """选择外部配置文件：通知主窗口重置「配置脚本」并同步底部路径。"""
+        """在底部「当前配置脚本」行填入外部配置文件路径：通知主窗口重置「配置脚本」页签。
+
+        仅在用户手动清空该行时触发（回填由 _suppress_ext 屏蔽）。
+        """
         if getattr(self, "_suppress_ext", False):
             return
-        if text.strip() and os.path.isfile(text.strip()):
-            self.ext_cfg_changed.emit(os.path.normpath(text.strip()))
-            self.inp_cfgscript.setText(os.path.normpath(text.strip()))
+        if not text.strip():
+            self.ext_cfg_changed.emit("")
 
     def on_replace_cfgscript(self):
         """底部「浏览替换」：选择其他配置文件并重置「配置脚本」。"""
@@ -913,8 +851,6 @@ class TabSfxFile(BaseTab):
                                               self.inp_cfgscript.text(),
                                               TR("filter_ini"))
         if path:
-            self.chk_extcfg.setChecked(True)
-            self.inp_cfg.setText(path)
             self.inp_cfgscript.setText(os.path.normpath(path))
             self.ext_cfg_changed.emit(os.path.normpath(path))
 
@@ -1040,8 +976,10 @@ class TabSfxFile(BaseTab):
         self.inp_cfgscript.setText(path)
 
     def collect(self, p: SFXProject) -> None:
-        p.use_ext_cfg = self.chk_extcfg.isChecked()
-        p.ext_cfg_file = self.inp_cfg.text()
+        # 底部「当前配置脚本」行有值即视为使用外部配置文件
+        script = self.inp_cfgscript.text().strip()
+        p.use_ext_cfg = bool(script)
+        p.ext_cfg_file = script
         p.archive = self.inp_arc.text()
         p.archive_checked = self.chk_arc.isChecked()
         p.sfx_module = self.inp_mod.text()
@@ -1058,8 +996,7 @@ class TabSfxFile(BaseTab):
     def apply(self, p: SFXProject) -> None:
         self._suppress_ext = True  # 回填触发的 textChanged 不应触发配置重置
         try:
-            self.chk_extcfg.setChecked(p.use_ext_cfg)
-            self.inp_cfg.setText(p.ext_cfg_file)
+            self.inp_cfgscript.setText(p.ext_cfg_file if p.use_ext_cfg else "")
             self.inp_arc.setText(p.archive)
             self.chk_arc.setChecked(p.archive_checked)
             self.inp_mod.setText(p.sfx_module)
