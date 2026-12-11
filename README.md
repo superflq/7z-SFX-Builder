@@ -1,1 +1,167 @@
-# 7z-SFX-Builder
+# 7z SFX Builder（Python 版）
+
+> 为 Oleg Scherbakov 修改版 7z SFX 模块创建配置、一键打包自解压 EXE 的现代化工具。
+> 基于 Python 3.12 + PySide6，对经典 AutoIt3 工具的功能对齐重构。
+
+## 项目简介
+
+7z SFX Builder 用于生成 7-Zip 自解压模块所需的 `;!@Install@!UTF-8!` 配置文本（安装路径、运行/删除项、快捷方式、环境变量、对话框文案等），并把 SFX 模块、配置文本与 7z 压缩包拼接为可直接分发的 `.exe`。
+
+本仓库是原版工具的 Python / PySide6 重构版：第一版（v1.0）以功能与原版高度对齐为硬目标，用户现有的 `.ini` / `.txt` 配置、含 `7zSFXBuilder_*` 内嵌工程行的 exe、原版 `Settings.ini` 以及 `3rdParty\` 工具链无需改动即可迁移使用；在此之上提供 Fusion 风格 + 自定义 QSS 的现代视觉体验。
+
+## 与原版的关系
+
+- 原版（AutoIt3）仓库：<https://github.com/superfluq/7zSFX>，原作者 Igor Rock，版本标识 v2.5.0.5。
+- **原版 AutoIt3 项目已废弃、不再维护**；本项目是其在 Python 3.12 + PySide6 上的延续实现，界面版本标识沿用 v2.5.0.5。
+- 第一版严格保持信息架构与操作习惯：9 个标签页的名称/顺序、菜单结构、字段语义与原版一致，老用户可以零学习成本迁移。
+- 兼容性承诺：配置文件往返、原版 `Settings.ini`（节名/键名/编码）、MRU、预置、GUIFlags 档案、第三方工具路径解析均与原版对齐。
+- 相关上游：<https://github.com/OlegScherbakov/7zSFX>（Oleg Scherbakov 修改版 SFX 模块）。
+
+## 功能特性
+
+### 9 个标签页（全功能）
+
+| 标签页 | 主要功能 |
+|---|---|
+| 主菜单 | 替换模式（全部/跳过已有/仅替换旧）、安装模式（正常/禁止取消/静默）、解压路径与临时模式、GUIFlags/MiscFlags 输入及档案按钮、跳过系统锁定文件、解压后删除 SFX、「开始提示」超时、解压对话框宽度、解压路径宽度、分卷名称样式 |
+| 标题\文本 | 窗口/路径/解压/错误/警告/密码标题，密码说明，解压取消按钮文本（共 8 项） |
+| 对话框 | 开始/路径/解压/取消/结束/帮助 6 类提示文本，切换分类自动暂存，使用 TEST.SFX 实时预览 |
+| 运行 | RunProgram / AutoInstall / ExecuteFile 列表：参数、前缀、路径、命令、引号；增删改、上移下移 |
+| 删除 | Delete 列表：参数、路径、引号；增删改、上移下移 |
+| 快捷方式 | Shortcut 列表：创建位置/目标用户、来源、命令、目标、描述、名称、工作目录、图标文件/索引；增删改、上移下移 |
+| 环境设置 | SetEnvironment 列表：变量名/变量值；增删改、上移下移 |
+| 输出 | 只读展示生成的配置文本，一键复制到剪贴板；任意页面修改后实时刷新 |
+| 自解压文件 | 配置文件选择、7z 压缩包、SFX 模块（含模块信息）、SFX 输出路径、图标；4 个「添加路径到配置文件」选项；7-Zip 压缩选项、版本信息编辑、一键生成 SFX |
+
+### 配置与构建
+
+- **配置生成/回填**：`SFXProject` 唯一数据源，界面变更实时派生配置文本；打开配置文件后 9 页字段完整回填，支持 UTF-8 与 ANSI/GBK 编码。
+- **构建全流程**：7z 打包（或用现成压缩包）→ 生成配置文本 → 更换图标 → 写入版本信息 → UPX 压缩 → 模块 + 配置 + 压缩包二进制拼接为 EXE。
+- **不卡顿**：构建在 `QThread` 后台线程执行，进度对话框提供本地化步骤日志；失败键映射为可读错误提示。
+- **TEST.SFX 预览**：按分类调用 `TEST.SFX -sfxtest:D:*` 实测对话框效果。
+- **文件管理**：打开/重新打开/保存/另存为/关闭、MRU 历史文件、拖拽 `.ini`/`.txt`/`.exe` 打开、未保存修改确认。
+- **预置管理器**：保存/应用/重命名/删除对话框文本预置，持久化于 `Settings.ini` 的 `Preset_N` 节。
+- **程序选项**：默认模块、空版本信息忽略、自动 SFX 路径、覆盖现有文件、7z.exe 路径、导出 Settings.ini 副本等。
+- **中英双语**：设置菜单切换语言（v1 重启生效），全部界面文案经语言字典本地化。
+- **Settings.ini 兼容**：原版节名/键名格式读写，可被原版 exe 继续读取。
+
+## 快速开始
+
+环境要求：Python 3.12.16（推荐）与 PySide6 6.12.1；无其他第三方依赖。仅支持 Windows（图标/版本信息写入依赖 Windows 资源 API）。
+
+```bash
+pip install PySide6
+```
+
+在项目根目录执行：
+
+```bash
+cd <项目目录>/7zSFXBuilderPy
+python main.py
+```
+
+> 若系统中有多个 Python 版本，请将 `python` 替换为对应的 3.12 解释器路径（例如 Windows 下 `<Python 安装目录>\python.exe`）。
+
+> 目录约定：程序目录（`app_dir`）固定为 `main.py` 所在目录的**上级目录**，即包含 `3rdParty\`（7z.exe、Modules、UPX、TEST.SFX 等）和 `Settings.ini` 的 `7z SFX Builder\` 目录。程序从任意工作目录启动均可正确解析包路径；若整体复制项目，请保持这一相对结构。
+
+## 项目结构
+
+```text
+7z SFX Builder/                  ← 程序目录（app_dir）
+├── 3rdParty/                    ← 第三方工具与资源（在本仓库之外）
+│   ├── 7z.exe / 7z.dll
+│   ├── Modules/*.sfx            ← 10 个 SFX 模块
+│   ├── UPX/upx.exe
+│   ├── TEST.SFX
+│   └── 7zSD_CN.chm / 7zSD_EN.chm
+├── Settings.ini                 ← 与原版共用的设置文件（在本仓库之外）
+├── 截图/                        ← 原版界面截图（在本仓库之外）
+└── 7zSFXBuilderPy/              ← 本仓库（Python 源码根目录）
+    ├── main.py                  ← 程序入口
+    ├── app/                     ← 引擎层：配置生成/解析、构建、设置、语言、资源更新
+    ├── ui/                      ← 界面层：主窗口、9 标签页、对话框、控件、主题、图标
+    ├── docs/                    ← PRD、架构设计、本仓库指南与产品说明
+    ├── tests/                   ← 核心模块与端到端测试
+    ├── .gitignore
+    └── README.md
+```
+
+- `app/`：纯逻辑层，不依赖 Qt；对外提供 `SFXProject`、`build_config()`、`parse_config()`、`SFXBuilder`、`Settings` 等。
+- `ui/`：PySide6 界面层，只做「控件 ↔ project」搬运，所有功能文本走 `app.language.TR`。
+- `docs/PRD.md`：产品需求（P0/P1/P2 功能清单）。
+- `docs/ARCHITECTURE.md`：架构设计、类图/时序图与 T1~T16 任务分解。
+- `tests/`：核心模块测试与端到端测试（由 QA 维护）。
+
+## 使用流程
+
+1. **准备配置**：启动后新建工程并逐页填写；或从「文件 → 打开文件」/ MRU / 拖拽载入已有 `.ini` / `.txt` / `.exe`（含内嵌工程行）。
+2. **填写各页**：主菜单页设置安装方式，标题\文本与对话框页设置文案，运行/删除/快捷方式/环境设置页用左侧按钮（或双击/右键）编辑条目。
+3. **查看输出**：「输出」页实时显示生成的配置文本，可用右下角按钮复制到剪贴板；「自解压文件」页可指定压缩包、模块、输出路径与图标。
+4. **预览测试**：在对话框页点击「测试」或工具栏「测试」，用 TEST.SFX 预览对应提示窗口。
+5. **生成 SFX**：点击「生成自解压文件」；后台线程执行构建，进度对话框显示步骤日志，完成后可「打开文件位置」。
+6. **保存工程**：「文件 → 保存/另存为」写出配置文本；需要复用文案时通过「预置管理器」保存预置。
+
+### 配置文件格式
+
+配置文件由 `;!@Install@!UTF-8!` 与 `;!@InstallEnd@!` 包裹，内部为 SFX 模块可识别的指令（示例）：
+
+```ini
+;!@Install@!UTF-8!
+Title="My Installer"
+InstallPath="{app}"
+RunProgram="\"setup.exe\" /S"
+SetEnvironment="APPHOME={app}"
+;!@InstallEnd@!
+```
+
+随后可附加本工具识别的工程行（通常用于 `.txt` 工程或 exe 尾部内嵌段），用于下次打开时完整回填界面：
+
+```text
+7zSFXBuilder_7zArchive=D:\pkg\app.7z
+7zSFXBuilder_SFXModule=7zsd_LZMA2
+7zSFXBuilder_SFXName=D:\out\setup.exe
+7zSFXBuilder_UseDefMod=7zsd_LZMA2
+7zSFXBuilder_7Zip_Level=Ultra
+7zSFXBuilder_Res_ProductName=My Installer
+```
+
+打开 exe 时，程序以纯 Python 扫描文件中 `;!@Install@!UTF-8!` 段与后续的 `7zSFXBuilder_*` 行来还原工程，无需调用 SFXSPLIT.EXE。
+
+## 截图
+
+原版界面截图共 13 张，位于**本仓库之外**的 `7z SFX Builder\截图\` 目录。下列相对路径仅在本机目录结构下有效：
+
+| 截图 | 预览 |
+|---|---|
+| 1 | ![截图 1](../截图/1.png) |
+| 2 | ![截图 2](../截图/2.png) |
+| 3 | ![截图 3](../截图/3.png) |
+| 4 | ![截图 4](../截图/4.png) |
+| 5 | ![截图 5](../截图/5.png) |
+| 6 | ![截图 6](../截图/6.png) |
+| 7 | ![截图 7](../截图/7.png) |
+| 8 | ![截图 8](../截图/8.png) |
+| 9 | ![截图 9](../截图/9.png) |
+| 10 | ![截图 10](../截图/10.png) |
+| 11 | ![截图 11](../截图/11.png) |
+| 12 | ![截图 12](../截图/12.png) |
+| 13 | ![截图 13](../截图/13.png) |
+
+> 发布到 GitHub 前，请将需要展示的截图复制到仓库内的 `docs/screenshots/`，并把上面的图片链接改为 `docs/screenshots/1.png` 等仓库内相对路径；否则外部访客将看不到图片。
+
+## 致谢与许可
+
+- 原版作者 **Igor Rock**（AutoIt3 实现），原版仓库 <https://github.com/superfluq/7zSFX>。
+- **Oleg Scherbakov** 提供的修改版 7z SFX 模块（<https://github.com/OlegScherbakov/7zSFX>）。
+- **7-Zip**（Igor Pavlov）、**UPX** 等优秀开源工具。
+- PySide6 / Qt 社区提供的跨平台 GUI 框架。
+
+**许可：待定（TBD）**。本项目尚未确定开源许可证，公开发布前需由项目所有者明确并选择合适许可。
+
+## 已知限制
+
+- 语言切换采用「保存设置 + 重启生效」策略，v1 不做运行时热切换。
+- 「集成到系统右键菜单」选项仅保存设置，尚未写入注册表、不产生实际效果。
+- 仅支持 Windows：换图标与版本信息写入通过 `ctypes` 调用 Windows 资源更新 API。
+- exe 内嵌工程配置目前采用纯 Python 扫描，未接入 SFXSPLIT.EXE 回退；特殊打包方式的 exe 可能无法识别内嵌工程行。
+- 第三方工具、Settings.ini 与截图位于仓库上级目录，克隆本仓库后仍需按「项目结构」章节准备这些外部依赖。

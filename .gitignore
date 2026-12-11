@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# 本项目临时产物（真实 3rdParty 资源位于上级目录，不受影响）
+*.sfx
+test_*.exe
+CustomArc.7z
+ArcFList.lst
+*.log
+*.tmp
+*.bak
+*.orig
+*.swp
+
+# 编辑器 / 系统 / 本地工具文件
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+.claude/
+claude*.tmp
+*.code-workspace

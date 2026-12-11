@@ -1,0 +1,555 @@
+"""主窗口：菜单栏/工具栏/9 标签页装配/状态栏/文件管理/构建线程接线。"""
+from __future__ import annotations
+
+import os
+import webbrowser
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QDragEnterEvent, QDropEvent
+from PySide6.QtWidgets import (
+    QApplication, QFileDialog, QLabel, QMainWindow, QMenu, QMessageBox,
+    QPushButton, QStatusBar, QTabWidget, QVBoxLayout, QWidget,
+)
+
+from app.config_builder import CFG_HEADER, SFXProject, build_config
+from app.config_loader import detect_cfg_valid, parse_config
+from app.language import TR
+from app.settings import Settings
+from ui.dialogs import (
+    AboutDialog, OptionsDialog, PresetManagerDialog,
+)
+from ui.dialogs.misc_dialogs import BuildProgressDialog, ERROR_TEXT
+from ui.icons import get_icon
+from ui.tabs import (
+    TabDelete, TabDialogs, TabEnv, TabMain, TabOutput, TabRun, TabSfxFile,
+    TabShortcuts, TabTitleText,
+)
+
+SITE_URL = "http://sourceforge.net/projects/s-zipsfxbuilder/"
+CHM_FILES = {"en": "7zSD_EN.chm", "cn": "7zSD_CN.chm"}
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, app_dir: str, settings: Settings):
+        super().__init__()
+        self.app_dir = app_dir
+        self.settings = settings
+        self.project = SFXProject()
+        self.cur_file = ""
+        self.dirty = False
+        self._loading = False
+        self._apply_startup_defaults()
+
+        self.tabs_widgets = []
+        self._build_tabs()
+        self._build_actions()
+        self._build_menus()
+        self._build_toolbar()
+        self._build_statusbar()
+        self._build_central()
+        self.setAcceptDrops(True)
+        self._update_title()
+        self.rebuild_mru_menu()
+
+    # ------------------------------------------------------------------
+    # 初始化
+    # ------------------------------------------------------------------
+    def _apply_startup_defaults(self):
+        """按程序选项给新工程设默认模块 / UPX / 压缩参数（T16）。"""
+        opts = self.settings.load_main()
+        self.project.use_default_module = opts["use_default_mod"]
+        self.project.default_module = opts["default_module"]
+        self.project.use_upx = opts["use_upx"]
+        self.project.upx_commands = opts["upx_commands"]
+        self.project.sz_level = opts["sz_level"]
+        self.project.sz_method = opts["sz_method"]
+        self.project.sz_dict = opts["sz_dict"]
+        self.project.sz_block = opts["sz_block"]
+
+    def _build_tabs(self):
+        self.tab_main = TabMain(self.project)
+        self.tab_title = TabTitleText(self.project)
+        self.tab_dialogs = TabDialogs(self.project)
+        self.tab_run = TabRun(self.project)
+        self.tab_delete = TabDelete(self.project)
+        self.tab_shortcuts = TabShortcuts(self.project)
+        self.tab_env = TabEnv(self.project)
+        self.tab_output = TabOutput(self.project)
+        self.tab_sfx = TabSfxFile(self.project)
+        self.tab_dialogs.window_ref = self
+        self.tabs_widgets = [
+            self.tab_main, self.tab_title, self.tab_dialogs, self.tab_run,
+            self.tab_delete, self.tab_shortcuts, self.tab_env, self.tab_output,
+            self.tab_sfx,
+        ]
+        for tab in self.tabs_widgets:
+            tab.changed.connect(self._on_tab_changed)
+        self.tab_sfx.make_requested.connect(self.start_build)
+
+    def _build_actions(self):
+        def act(icon, key, slot, shortcut=None):
+            a = QAction(get_icon(icon, 20), TR(key), self)
+            if shortcut:
+                a.setShortcut(shortcut)
+            a.triggered.connect(slot)
+            return a
+
+        self.act_open = act("open", "tb_open", self.on_open, "Ctrl+O")
+        self.act_save = act("save", "tb_save", self.on_save, "Ctrl+S")
+        self.act_saveas = act("saveas", "tb_saveas", self.on_save_as)
+        self.act_close = act("close", "tb_close", self.on_close_file)
+        self.act_test = act("test", "tb_test", self.on_test)
+        self.act_preset = act("preset", "tb_preset", self.on_preset_manager)
+        self.act_makesfx = act("sfx", "tb_makesfx", self.start_build, "Ctrl+B")
+        self.act_opts = act("options", "tb_opts", self.on_options)
+        self.actions_toolbar = [self.act_open, self.act_save, self.act_saveas,
+                                self.act_close, self.act_test, self.act_preset,
+                                self.act_makesfx, self.act_opts]
+
+    def _build_menus(self):
+        mb = self.menuBar()
+        # 文件
+        m_file = mb.addMenu(TR("menu_file"))
+        m_file.addAction(self.act_open)
+        self.act_reload = QAction(TR("mi_reload"), self)
+        self.act_reload.triggered.connect(self.on_reload)
+        m_file.addAction(self.act_reload)
+        m_file.addAction(self.act_save)
+        self.act_saveas_menu = QAction(TR("mi_saveas"), self)
+        self.act_saveas_menu.triggered.connect(self.on_save_as)
+        m_file.addAction(self.act_saveas_menu)
+        self.act_close_menu = QAction(TR("mi_close"), self)
+        self.act_close_menu.triggered.connect(self.on_close_file)
+        m_file.addAction(self.act_close_menu)
+        self.mru_menu = m_file.addMenu(TR("mi_mru"))
+        m_file.addSeparator()
+        act_exit = QAction(TR("mi_exit"), self)
+        act_exit.triggered.connect(self.close)
+        m_file.addAction(act_exit)
+        # 设置
+        m_sets = mb.addMenu(TR("menu_sets"))
+        act_preset2 = QAction(TR("mi_preset_mgr"), self)
+        act_preset2.triggered.connect(self.on_preset_manager)
+        m_sets.addAction(act_preset2)
+        act_opts2 = QAction(TR("mi_options"), self)
+        act_opts2.triggered.connect(self.on_options)
+        m_sets.addAction(act_opts2)
+        m_lang = m_sets.addMenu(TR("mi_lang"))
+        self.act_lang_zh = QAction("中文", m_lang, checkable=True)
+        self.act_lang_en = QAction("English", m_lang, checkable=True)
+        opts = self.settings.load_main()
+        self.act_lang_zh.setChecked(opts["lang"] != "English")
+        self.act_lang_en.setChecked(opts["lang"] == "English")
+        self.act_lang_zh.triggered.connect(lambda: self.on_switch_lang("Chinese"))
+        self.act_lang_en.triggered.connect(lambda: self.on_switch_lang("English"))
+        m_lang.addAction(self.act_lang_zh)
+        m_lang.addAction(self.act_lang_en)
+        # 帮助
+        m_help = mb.addMenu(TR("menu_help"))
+        act_help_en = QAction(TR("mi_help_en"), self)
+        act_help_en.triggered.connect(lambda: self.on_open_chm("en"))
+        act_help_cn = QAction(TR("mi_help_cn"), self)
+        act_help_cn.triggered.connect(lambda: self.on_open_chm("cn"))
+        m_help.addAction(act_help_en)
+        m_help.addAction(act_help_cn)
+        act_site = QAction(TR("mi_site"), self)
+        act_site.triggered.connect(lambda: webbrowser.open(SITE_URL))
+        m_help.addAction(act_site)
+        m_3rd = m_help.addMenu(TR("mi_3rd"))
+        act_mod = QAction(TR("mi_sfxmod"), self)
+        act_mod.triggered.connect(lambda: self.on_open_folder(
+            os.path.join(self.app_dir, "3rdParty", "Modules")))
+        act_split = QAction(TR("mi_sfxsplit"), self)
+        act_split.triggered.connect(lambda: self.on_open_folder(
+            os.path.join(self.app_dir, "3rdParty")))
+        act_upx = QAction(TR("mi_upx"), self)
+        act_upx.triggered.connect(lambda: self.on_open_folder(
+            os.path.join(self.app_dir, "3rdParty", "UPX")))
+        for a in (act_mod, act_split, act_upx):
+            m_3rd.addAction(a)
+        m_help.addSeparator()
+        act_about = QAction(TR("mi_about"), self)
+        act_about.triggered.connect(self.on_about)
+        m_help.addAction(act_about)
+
+    def _build_toolbar(self):
+        tb = self.addToolBar("main")
+        tb.setMovable(False)
+        for a in self.actions_toolbar:
+            tb.addAction(a)
+            if a is self.act_close:
+                tb.addSeparator()
+
+    def _build_statusbar(self):
+        self.status_label = QLabel(TR("status_ready"))
+        sb = QStatusBar()
+        sb.addWidget(self.status_label, 1)
+        self.btn_reset_tab = QPushButton()
+        self.btn_reset_tab.setObjectName("iconBtn")
+        self.btn_reset_tab.setIcon(get_icon("reset", 16))
+        self.btn_reset_tab.setToolTip(TR("reset"))
+        self.btn_reset_tab.clicked.connect(self.on_reset_tab)
+        self.btn_copy_cfg = QPushButton()
+        self.btn_copy_cfg.setObjectName("iconBtn")
+        self.btn_copy_cfg.setIcon(get_icon("copy", 16))
+        self.btn_copy_cfg.setToolTip(TR("btn_copy"))
+        self.btn_copy_cfg.clicked.connect(self.on_copy_config)
+        sb.addPermanentWidget(self.btn_reset_tab)
+        sb.addPermanentWidget(self.btn_copy_cfg)
+        self.setStatusBar(sb)
+
+    def _build_central(self):
+        self.tabwidget = QTabWidget()
+        for tab, key in zip(self.tabs_widgets, (
+                "tab_main", "tab_titletext", "tab_dialogs", "tab_run",
+                "tab_delete", "tab_shortcuts", "tab_env", "tab_output",
+                "tab_sfxfile")):
+            self.tabwidget.addTab(tab, TR(key))
+        self.setCentralWidget(self.tabwidget)
+
+    # ------------------------------------------------------------------
+    # 数据同步（§3.2）
+    # ------------------------------------------------------------------
+    def collect_all(self):
+        for tab in self.tabs_widgets:
+            tab.collect(self.project)
+
+    def apply_all(self):
+        self._loading = True
+        try:
+            for tab in self.tabs_widgets:
+                tab.apply(self.project)
+        finally:
+            self._loading = False
+        self.update_output()
+        self.dirty = False
+        self._update_title()
+
+    def _on_tab_changed(self):
+        if self._loading:
+            return
+        self.update_output()
+        self.dirty = True
+        self._update_title()
+
+    def update_output(self):
+        self.collect_all()
+        basic, _ = build_config(self.project)
+        self.tab_output.set_text(basic)
+
+    def _reset_project(self):
+        fresh = SFXProject()
+        self.project.__dict__.update(fresh.__dict__)
+        self._apply_startup_defaults()
+
+    # ------------------------------------------------------------------
+    # 窗口标题 / 状态栏
+    # ------------------------------------------------------------------
+    def _update_title(self):
+        name = os.path.basename(self.cur_file) if self.cur_file else TR("status_no_file")
+        star = "*" if self.dirty else ""
+        self.setWindowTitle(f"{star}{name} - {TR('app_title')}")
+
+    def _set_status(self, text: str):
+        self.status_label.setText(text)
+
+    def show_error(self, err_key: str, extra: str = ""):
+        tr_key = ERROR_TEXT.get(err_key, err_key)
+        QMessageBox.critical(self, TR("error"), TR(tr_key, extra) if extra else TR(tr_key))
+
+    # ------------------------------------------------------------------
+    # 文件管理（T14）
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _read_config_text(path: str) -> str | None:
+        """读取 .txt/.ini 或 exe 内嵌配置行（;!@Install@!UTF-8! 段 + 附加行）。"""
+        with open(path, "rb") as f:
+            data = f.read()
+        idx = data.find(CFG_HEADER.encode("utf-8"))
+        if idx == -1:
+            return None
+        chunk = data[idx:].decode("utf-8", errors="replace")
+        out: list[str] = []
+        footer_seen = False
+        for line in chunk.splitlines():
+            s = line.rstrip("\r")
+            if not footer_seen:
+                out.append(s)
+                if s.startswith(";!@InstallEnd@!"):
+                    footer_seen = True
+            elif s.startswith("7zSFXBuilder_"):
+                out.append(s)
+            elif not s.strip():
+                continue
+            else:
+                break
+        return "\n".join(out)
+
+    def _confirm_if_dirty(self) -> bool:
+        """未保存时询问。返回 False 表示用户取消操作。"""
+        if not self.dirty:
+            return True
+        box = QMessageBox(self)
+        box.setWindowTitle(TR("question"))
+        box.setText(TR("msg_cfg_modified"))
+        btn_save = box.addButton(TR("save"), QMessageBox.AcceptRole)
+        btn_discard = box.addButton(TR("btn_discard"), QMessageBox.DestructiveRole)
+        btn_cancel = box.addButton(TR("cancel"), QMessageBox.RejectRole)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is btn_cancel:
+            return False
+        if clicked is btn_save and not self._do_save(self.cur_file):
+            return False
+        return True
+
+    def open_file(self, path: str):
+        if not self._confirm_if_dirty():
+            return
+        try:
+            text = self._read_config_text(path)
+        except OSError as exc:
+            QMessageBox.critical(self, TR("error"), str(exc))
+            return
+        if text is None or not detect_cfg_valid(text):
+            QMessageBox.warning(self, TR("warning"), TR("msg_invalid_cfg", path))
+            return
+        self._reset_project()
+        parse_config(text, self.project)
+        # 程序选项：载入配置无模块信息时自动使用默认模块
+        if self.settings.load_main()["auto_select_module"] and \
+                not self.project.sfx_module:
+            self.project.use_default_module = True
+        self.cur_file = path
+        self.apply_all()
+        self._push_mru(path)
+        self._set_status(path)
+
+    def on_open(self):
+        path, _ = QFileDialog.getOpenFileName(self, TR("mi_open"), "",
+                                              TR("filter_ini"))
+        if path:
+            self.open_file(path)
+
+    def on_reload(self):
+        if self.cur_file:
+            self.open_file(self.cur_file)
+
+    def _do_save(self, path: str) -> bool:
+        if not path:
+            return False
+        self.collect_all()
+        _, full = build_config(self.project)
+        try:
+            with open(path, "w", encoding="utf-8-sig", newline="\r\n") as f:
+                f.write(full)
+        except OSError as exc:
+            QMessageBox.critical(self, TR("error"), str(exc))
+            return False
+        self.cur_file = path
+        self.dirty = False
+        self._update_title()
+        self._push_mru(path)
+        self._set_status(TR("msg_saved", path))
+        return True
+
+    def on_save(self):
+        if self.cur_file:
+            self._do_save(self.cur_file)
+        else:
+            self.on_save_as()
+
+    def on_save_as(self):
+        path, _ = QFileDialog.getSaveFileName(self, TR("mi_saveas"), "",
+                                              TR("filter_cfg"))
+        if path:
+            self._do_save(path)
+
+    def on_close_file(self):
+        if self.dirty:
+            box = QMessageBox(self)
+            box.setWindowTitle(TR("question"))
+            box.setText(TR("msg_close_file"))
+            btn_save = box.addButton(TR("save"), QMessageBox.AcceptRole)
+            box.addButton(TR("btn_discard"), QMessageBox.DestructiveRole)
+            btn_cancel = box.addButton(TR("cancel"), QMessageBox.RejectRole)
+            box.exec()
+            clicked = box.clickedButton()
+            if clicked is btn_cancel:
+                return
+            if clicked is btn_save and not self._do_save(self.cur_file):
+                return
+        self._reset_project()
+        self.cur_file = ""
+        self.apply_all()
+        self._set_status(TR("status_no_file"))
+
+    # ---- MRU ----
+    def _push_mru(self, path: str):
+        items = self.settings.load_mru()
+        path = os.path.normpath(os.path.abspath(path))
+        items = [path] + [i for i in items if i != path]
+        self.settings.save_mru(items[:5])
+        self.rebuild_mru_menu()
+
+    def rebuild_mru_menu(self):
+        self.mru_menu.clear()
+        items = self.settings.load_mru()
+        for item in items:
+            act = QAction(item, self.mru_menu)
+            act.triggered.connect(lambda _=False, p=item: self.open_file(p))
+            self.mru_menu.addAction(act)
+        self.mru_menu.addSeparator()
+        act_clear = QAction(TR("mi_mru_clear"), self.mru_menu)
+        act_clear.triggered.connect(self._clear_mru)
+        self.mru_menu.addAction(act_clear)
+
+    def _clear_mru(self):
+        self.settings.save_mru([])
+        self.rebuild_mru_menu()
+
+    # ------------------------------------------------------------------
+    # 拖拽（P0-17）
+    # ------------------------------------------------------------------
+    def dragEnterEvent(self, event: QDragEnterEvent):
+        urls = event.mimeData().urls()
+        if urls and any(u.toLocalFile().lower().endswith(
+                (".ini", ".txt", ".exe")) for u in urls):
+            event.acceptProposedAction()
+
+    def dropEvent(self, event: QDropEvent):
+        for url in event.mimeData().urls():
+            path = url.toLocalFile()
+            if path.lower().endswith((".ini", ".txt", ".exe")):
+                self.open_file(path)
+                break
+
+    # ------------------------------------------------------------------
+    # 构建（T15）
+    # ------------------------------------------------------------------
+    def start_build(self):
+        self.collect_all()
+        p = self.project
+        opts = self.settings.load_main()
+        # 模块校验
+        if not p.sfx_module and not p.use_default_module:
+            self.show_error("sfxmod_missing")
+            return
+        # 压缩包 / 文件校验
+        if not p.archive and not p.files_to_archive:
+            self.show_error("no_archive")
+            return
+        if p.files_to_archive and p.archive and os.path.isfile(p.archive):
+            box = QMessageBox(self)
+            box.setWindowTitle(TR("question"))
+            box.setText(TR("msg_arc_vs_files", p.archive))
+            yes = box.addButton(TR("yes"), QMessageBox.YesRole)
+            no = box.addButton(TR("no"), QMessageBox.NoRole)
+            box.exec()
+            if box.clickedButton() is yes:
+                p.files_to_archive = []
+            else:
+                p.archive = ""
+        # 输出路径校验（AutoDetermineSFXPath）
+        if not p.sfx_name:
+            if not (p.archive and os.path.isfile(p.archive)) or not opts["auto_sfx_path"]:
+                self.show_error("sfx_name_bad")
+                return
+        elif os.path.isfile(p.sfx_name) and not opts["overwrite_sfx"]:
+            box = QMessageBox(self)
+            box.setWindowTitle(TR("question"))
+            box.setText(TR("msg_overwrite_sfx", p.sfx_name))
+            yes = box.addButton(TR("yes"), QMessageBox.YesRole)
+            no = box.addButton(TR("no"), QMessageBox.NoRole)
+            box.exec()
+            if box.clickedButton() is not yes:
+                return
+        # 构建期间禁用动作
+        for a in self.actions_toolbar:
+            a.setEnabled(False)
+        dlg = BuildProgressDialog(self, self.project, self.app_dir,
+                                  ignore_empty_vers=opts["ignore_empty_vers"])
+        dlg.exec()
+        for a in self.actions_toolbar:
+            a.setEnabled(True)
+        if dlg.exe_path:
+            self._set_status(TR("msfx_done", dlg.exe_path))
+
+    # ------------------------------------------------------------------
+    # 菜单动作（T16）
+    # ------------------------------------------------------------------
+    def on_test(self):
+        self.tab_dialogs.on_test()
+
+    def on_preset_manager(self):
+        dlg = PresetManagerDialog(self, self.settings, self.project)
+        dlg.exec()
+        # 「应用」直接写入 project 后关闭，这里全量回填各页
+        self.apply_all()
+
+    def on_options(self):
+        opts = self.settings.load_main()
+        opts["integrate_context"] = \
+            self.settings.get("Main", "IntegrateContextMenu", "0") == "1"
+        dlg = OptionsDialog(self, self.settings, opts)
+        dlg.exec()
+        if dlg.options:
+            merged = {**opts, **dlg.options}
+            pos = self.geometry()
+            merged["x"], merged["y"] = pos.x(), pos.y()
+            self.settings.save_main(merged)
+            # 集成右键菜单：仅存设置（注册表实现留待后续版本）
+            self.settings.set("Main", "IntegrateContextMenu",
+                              1 if dlg.options["integrate_context"] else 0)
+            self.settings.save()
+            self._apply_startup_defaults()
+
+    def on_switch_lang(self, lang_name: str):
+        self.settings.set("Main", "Lang", lang_name)
+        self.settings.save()
+        self.act_lang_zh.setChecked(lang_name != "English")
+        self.act_lang_en.setChecked(lang_name == "English")
+        QMessageBox.information(self, TR("info"), TR("msg_lang_restart"))
+
+    def on_open_chm(self, lang: str):
+        path = os.path.join(self.app_dir, "3rdParty", CHM_FILES[lang])
+        if os.path.isfile(path):
+            os.startfile(path)
+        else:
+            self._set_status(TR("msg_help_missing", path))
+
+    def on_open_folder(self, folder: str):
+        if os.path.isdir(folder):
+            os.startfile(folder)
+        else:
+            self._set_status(TR("msg_help_missing", folder))
+
+    def on_about(self):
+        AboutDialog(self).exec()
+
+    # ------------------------------------------------------------------
+    # 右下角小按钮（P0-2）
+    # ------------------------------------------------------------------
+    def on_reset_tab(self):
+        tab = self.tabwidget.currentWidget()
+        if hasattr(tab, "reset_defaults"):
+            tab.reset_defaults()  # changed 信号 → update_output + dirty 标记
+
+    def on_copy_config(self):
+        self.collect_all()
+        basic, _ = build_config(self.project)
+        QApplication.clipboard().setText(basic)
+        self._set_status(TR("btn_copy"))
+
+    # ------------------------------------------------------------------
+    # 关闭
+    # ------------------------------------------------------------------
+    def closeEvent(self, event):
+        if not self._confirm_if_dirty():
+            event.ignore()
+            return
+        pos = self.pos()
+        self.settings.set("Main", "XPos", pos.x())
+        self.settings.set("Main", "YPos", pos.y())
+        self.settings.save()
+        event.accept()
