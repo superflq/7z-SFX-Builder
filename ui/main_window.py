@@ -144,14 +144,11 @@ class MainWindow(QMainWindow):
         self.act_lang_en.triggered.connect(lambda: self.on_switch_lang("English"))
         m_lang.addAction(self.act_lang_zh)
         m_lang.addAction(self.act_lang_en)
-        # 帮助
+        # 帮助（语言自适应：跟随当前界面语言打开对应 CHM 文档）
         m_help = mb.addMenu(TR("menu_help"))
-        act_help_en = QAction(TR("mi_help_en"), self)
-        act_help_en.triggered.connect(lambda: self.on_open_chm("en"))
-        act_help_cn = QAction(TR("mi_help_cn"), self)
-        act_help_cn.triggered.connect(lambda: self.on_open_chm("cn"))
-        m_help.addAction(act_help_en)
-        m_help.addAction(act_help_cn)
+        act_help = QAction(TR("mi_help"), self)
+        act_help.triggered.connect(self.on_open_help)
+        m_help.addAction(act_help)
         act_site = QAction(TR("mi_site"), self)
         act_site.triggered.connect(lambda: webbrowser.open(SITE_URL))
         m_help.addAction(act_site)
@@ -502,6 +499,10 @@ class MainWindow(QMainWindow):
             self.settings.set("Main", "IntegrateContextMenu",
                               1 if dlg.options["integrate_context"] else 0)
             self.settings.save()
+            # 语言切换不热生效；但菜单勾选状态应与刚保存的值保持一致
+            new_lang = merged.get("lang", "Chinese")
+            self.act_lang_zh.setChecked(new_lang != "English")
+            self.act_lang_en.setChecked(new_lang == "English")
             self._apply_startup_defaults()
 
     def on_switch_lang(self, lang_name: str):
@@ -517,6 +518,11 @@ class MainWindow(QMainWindow):
             os.startfile(path)
         else:
             self._set_status(TR("msg_help_missing", path))
+
+    def on_open_help(self):
+        """按当前界面语言打开对应的 CHM 帮助文档。"""
+        lang = TR.get_lang()
+        self.on_open_chm("en" if lang == "en" else "cn")
 
     def on_open_folder(self, folder: str):
         if os.path.isdir(folder):

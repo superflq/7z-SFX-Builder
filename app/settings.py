@@ -20,7 +20,7 @@ class Settings:
         self.cp.optionxform = str  # 保留键大小写
         if os.path.isfile(ini_path):
             try:
-                self.cp.read(ini_path, encoding="utf-8")
+                self.cp.read(ini_path, encoding="utf-8-sig")
             except UnicodeDecodeError:
                 self.encoding = "gb18030"
                 try:
@@ -49,6 +49,38 @@ class Settings:
     def save(self):
         with open(self.path, "w", encoding=self.encoding) as f:
             self.cp.write(f, space_around_delimiters=False)
+
+    def ensure_default(self) -> bool:
+        """ini 不存在时生成一份 Py 版默认配置；已存在则绝不覆盖。
+
+        返回 True 表示本次新建，False 表示文件已存在（未改动）。
+        默认配置不含任何绝对路径：7z.exe 由 SFXBuilder 按 app_dir/3rdParty 解析；
+        MRU / 预置 / GuiFlags 均留空。编码沿用 self.encoding（新建时为 UTF-8 无 BOM），
+        gb18030 回退读取逻辑保持不变，用户手动放入的原版 ini 仍可正常读取。
+        """
+        if os.path.isfile(self.path):
+            return False
+        parent = os.path.dirname(os.path.abspath(self.path))
+        if parent and not os.path.isdir(parent):
+            os.makedirs(parent, exist_ok=True)
+        self.set("Main", "XPos", 100)
+        self.set("Main", "YPos", 100)
+        self.set("Main", "UseUPX", 0)
+        self.set("Main", "UPXCommands", "--best --all-methods")
+        self.set("Main", "UseDefaultSFXMod", 1)
+        self.set("Main", "DefaultSFXMod", "7zsd_LZMA2")
+        self.set("Main", "AutoSelectModule", 0)
+        self.set("Main", "IgnoreEmptyVersData", 1)
+        self.set("Main", "AutoDetermineSFXPath", 1)
+        self.set("Main", "OverwriteSFX", 1)
+        self.set("Main", "Lang", "Chinese")
+        self.set("7-Zip", "Path", "")
+        self.set("7-Zip", "Level", "Ultra")
+        self.set("7-Zip", "Method", "LZMA2")
+        self.set("7-Zip", "Dictionary", "64 MB")
+        self.set("7-Zip", "BlockSize", "Solid")
+        self.save()
+        return True
 
     # ---------- 程序设置 ----------
     def load_main(self):

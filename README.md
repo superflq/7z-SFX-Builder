@@ -3,6 +3,11 @@
 > 为 Oleg Scherbakov 修改版 7z SFX 模块创建配置、一键打包自解压 EXE 的现代化工具。
 > 基于 Python 3.12 + PySide6，对经典 AutoIt3 工具的功能对齐重构。
 
+![Build & Release](https://github.com/superflq/7z-SFX-Builder/actions/workflows/build.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)
+![GUI](https://img.shields.io/badge/GUI-PySide6-41CD52)
+
 ## 项目简介
 
 7z SFX Builder 用于生成 7-Zip 自解压模块所需的 `;!@Install@!UTF-8!` 配置文本（安装路径、运行/删除项、快捷方式、环境变量、对话框文案等），并把 SFX 模块、配置文本与 7z 压缩包拼接为可直接分发的 `.exe`。
@@ -42,8 +47,42 @@
 - **文件管理**：打开/重新打开/保存/另存为/关闭、MRU 历史文件、拖拽 `.ini`/`.txt`/`.exe` 打开、未保存修改确认。
 - **预置管理器**：保存/应用/重命名/删除对话框文本预置，持久化于 `Settings.ini` 的 `Preset_N` 节。
 - **程序选项**：默认模块、空版本信息忽略、自动 SFX 路径、覆盖现有文件、7z.exe 路径、导出 Settings.ini 副本等。
-- **中英双语**：设置菜单切换语言（v1 重启生效），全部界面文案经语言字典本地化。
+- **中英双语**：设置菜单或「程序选项 → 界面语言」切换语言（默认中文，重启生效），全部界面文案经语言字典本地化。
 - **Settings.ini 兼容**：原版节名/键名格式读写，可被原版 exe 继续读取。
+
+## 下载预编译版 / 从源码构建
+
+### 下载预编译版（推荐，无需 Python）
+
+1. 打开本仓库的 [Releases 页面](https://github.com/superflq/7z-SFX-Builder/releases)，下载最新版本的 `7zSFXBuilder-win64.zip`。
+2. 解压到任意目录（建议路径不含中文与特殊字符）。
+3. 进入解压出的 `7z SFX Builder/` 文件夹，双击 `7z SFX Builder.exe` 即可运行。
+
+zip 解压后顶层为 `7z SFX Builder/`，内含：
+
+```text
+7z SFX Builder/
+├── 7z SFX Builder.exe   ← 主程序
+├── Settings.ini          ← 干净示例配置（Lang=Chinese、7z 路径留空、无绝对盘符、空 MRU/预置）
+├── 3rdParty/             ← 7z.exe / Modules（10 个 SFX）/ UPX / TEST.SFX / CHM
+├── Icon/                 ← 换图标功能所需图标
+└── _internal/            ← PyInstaller 运行库与 Qt 插件，请勿删除
+```
+
+无需另行安装 7-Zip 或 UPX。包内 `Settings.ini` 是干净示例配置；若手动删除，程序会在 exe 同级自动重建一份（已有配置绝不覆盖）。界面语言可在设置菜单或「程序选项 → 界面语言」中切换，默认中文、重启后生效。
+
+### 从源码构建 exe
+
+需要 Python 3.12、PySide6 与 PyInstaller：
+
+```bash
+pip install PySide6 pyinstaller
+python build_exe.py
+```
+
+产物位于 `dist/7z SFX Builder/`，内含 `7z SFX Builder.exe` 及同级的 `Settings.ini`、`3rdParty\`、`Icon\`、`_internal\`，结构与 Releases 中的 zip 完全一致。脚本内部使用 PyInstaller `--onedir --noconsole` 打包，并自动把仓库内入库的第三方资源复制到发布目录。
+
+CI 会在 `windows-latest` 上自动完成「测试 → 打包 → 压缩 zip → 上传 Artifact」，推送 `v*` 标签时还会把 zip 作为 Release 附件发布。详见 [docs/GITHUB_SETUP.md](docs/GITHUB_SETUP.md)。
 
 ## 快速开始
 
@@ -62,26 +101,25 @@ python main.py
 
 > 若系统中有多个 Python 版本，请将 `python` 替换为对应的 3.12 解释器路径（例如 Windows 下 `<Python 安装目录>\python.exe`）。
 
-> 目录约定：程序目录（`app_dir`）固定为 `main.py` 所在目录的**上级目录**，即包含 `3rdParty\`（7z.exe、Modules、UPX、TEST.SFX 等）和 `Settings.ini` 的 `7z SFX Builder\` 目录。程序从任意工作目录启动均可正确解析包路径；若整体复制项目，请保持这一相对结构。
+> 目录约定：程序目录（`app_dir`）为 `main.py` 所在目录的**上级目录**（其中含 `3rdParty\`、`Icon\` 与 `Settings.ini`）。`3rdParty\` 与 `Icon\` 已随仓库入库，位于 `7zSFXBuilderPy\` 内；若只克隆仓库而未保留上述上级布局，源码模式会自动回退到仓库根。程序从任意工作目录启动均可正确解析包路径。
 
 ## 项目结构
 
 ```text
-7z SFX Builder/                  ← 程序目录（app_dir）
-├── 3rdParty/                    ← 第三方工具与资源（在本仓库之外）
-│   ├── 7z.exe / 7z.dll
-│   ├── Modules/*.sfx            ← 10 个 SFX 模块
-│   ├── UPX/upx.exe
-│   ├── TEST.SFX
-│   └── 7zSD_CN.chm / 7zSD_EN.chm
-├── Settings.ini                 ← 与原版共用的设置文件（在本仓库之外）
-├── 截图/                        ← 原版界面截图（在本仓库之外）
+7z SFX Builder/                  ← 程序目录（本机开发时的上级目录）
+├── 3rdParty/                    ← 第三方工具与资源（已入库副本见 7zSFXBuilderPy/3rdParty）
+├── Settings.ini                 ← 与原版共用的设置文件（用户本地文件，不入库）
+├── 截图/                        ← 原版界面截图（不入库）
 └── 7zSFXBuilderPy/              ← 本仓库（Python 源码根目录）
-    ├── main.py                  ← 程序入口
+    ├── main.py                  ← 程序入口（含 frozen 路径适配）
+    ├── build_exe.py             ← PyInstaller 打包脚本
+    ├── 3rdParty/                ← 已入库：7z.exe / 7z.dll / Modules/*.sfx / UPX / TEST.SFX / CHM
+    ├── Icon/                    ← 已入库：icon.ico 及各按钮/菜单/工具栏图标
     ├── app/                     ← 引擎层：配置生成/解析、构建、设置、语言、资源更新
     ├── ui/                      ← 界面层：主窗口、9 标签页、对话框、控件、主题、图标
     ├── docs/                    ← PRD、架构设计、本仓库指南与产品说明
-    ├── tests/                   ← 核心模块与端到端测试
+    ├── tests/                   ← 核心模块与端到端测试（含 CI 测试固件）
+    ├── .github/workflows/build.yml ← CI：测试 + 打包 + 上传 Artifact + tag 发 Release
     ├── .gitignore
     └── README.md
 ```
@@ -90,6 +128,7 @@ python main.py
 - `ui/`：PySide6 界面层，只做「控件 ↔ project」搬运，所有功能文本走 `app.language.TR`。
 - `docs/PRD.md`：产品需求（P0/P1/P2 功能清单）。
 - `docs/ARCHITECTURE.md`：架构设计、类图/时序图与 T1~T16 任务分解。
+- `docs/GITHUB_SETUP.md`：仓库维护、CI 自动打包与 tag 发 Release 流程。
 - `tests/`：核心模块测试与端到端测试（由 QA 维护）。
 
 ## 使用流程
@@ -156,7 +195,7 @@ SetEnvironment="APPHOME={app}"
 - **7-Zip**（Igor Pavlov）、**UPX** 等优秀开源工具。
 - PySide6 / Qt 社区提供的跨平台 GUI 框架。
 
-**许可：待定（TBD）**。本项目尚未确定开源许可证，公开发布前需由项目所有者明确并选择合适许可。
+**许可：待定（TBD）**。本项目尚未确定开源许可证，公开发布前需由项目所有者明确并选择合适许可。随仓库分发的第三方二进制（7-Zip / UPX / SFX 模块）请以其各自许可为准。
 
 ## 已知限制
 
@@ -164,4 +203,4 @@ SetEnvironment="APPHOME={app}"
 - 「集成到系统右键菜单」选项仅保存设置，尚未写入注册表、不产生实际效果。
 - 仅支持 Windows：换图标与版本信息写入通过 `ctypes` 调用 Windows 资源更新 API。
 - exe 内嵌工程配置目前采用纯 Python 扫描，未接入 SFXSPLIT.EXE 回退；特殊打包方式的 exe 可能无法识别内嵌工程行。
-- 第三方工具、Settings.ini 与截图位于仓库上级目录，克隆本仓库后仍需按「项目结构」章节准备这些外部依赖。
+- 用户本地的 `Settings.ini` 与截图仍不入库；CI 使用 `tests/fixtures/Settings.ini` 作为测试固件，发布包首次运行时自动生成 Py 版默认 `Settings.ini`。

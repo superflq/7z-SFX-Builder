@@ -1,4 +1,4 @@
-"""程序选项对话框（6 项复选 + 7z.exe 路径 + UPX + 导出设置）。
+"""程序选项对话框（6 项复选 + 界面语言 + 7z.exe 路径 + UPX + 导出设置）。
 
 约定：OptionsDialog.get_options(parent, settings, opts: dict)
 -> 对话框实例或 None；Accepted 时读取 dlg.options（dict，键与
@@ -10,8 +10,8 @@ import os
 import shutil
 
 from PySide6.QtWidgets import (
-    QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
-    QGroupBox, QHBoxLayout, QLineEdit, QMessageBox, QPushButton, QVBoxLayout,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
+    QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout,
 )
 
 from app.language import TR
@@ -25,6 +25,9 @@ OPT_CHECKS = [
     ("overwrite_sfx", "opts_owsfx"),
     ("use_upx", "opts_use_upx"),
 ]
+
+# 下拉显示文本 → Settings.ini 原版值（保证原版程序可读）
+LANG_ITEMS = [("中文", "Chinese"), ("English", "English")]
 
 
 class OptionsDialog(QDialog):
@@ -45,7 +48,17 @@ class OptionsDialog(QDialog):
             chk.setChecked(bool(opts.get(attr)))
             lay_p.addRow(chk)
             self.checks[attr] = chk
-        # 7z.exe 路径
+        # 界面语言：默认中文，未知值按中文处理
+        self.cmb_lang = QComboBox()
+        for label, _value in LANG_ITEMS:
+            self.cmb_lang.addItem(label, _value)
+        current_lang = opts.get("lang", "Chinese")
+        idx = next((i for i, (_label, value) in enumerate(LANG_ITEMS)
+                    if value == current_lang), 0)
+        self.cmb_lang.setCurrentIndex(idx)
+        self._initial_lang = LANG_ITEMS[idx][1]
+        lay_p.addRow(QLabel(TR("opts_lang")), self.cmb_lang)
+        # 7z.exe 路径（留空即由 SFXBuilder 使用 app_dir/3rdParty/7z.exe）
         self.inp_7z = PathInput(mode="file", filters=TR("filter_exe"))
         self.inp_7z.setText(opts.get("7z_path", ""))
         lay_p.addRow(TR("opts_7z"), self.inp_7z)
@@ -79,6 +92,11 @@ class OptionsDialog(QDialog):
         self.options = {attr: chk.isChecked() for attr, chk in self.checks.items()}
         self.options["7z_path"] = self.inp_7z.text()
         self.options["upx_commands"] = self.inp_upx.text()
+        selected = self.cmb_lang.currentData() or "Chinese"
+        self.options["lang"] = selected
+        # 仅在语言确实改变时提示重启，避免无条件弹窗
+        if selected != self._initial_lang:
+            QMessageBox.information(self, TR("info"), TR("msg_lang_restart"))
         super().accept()
 
     def on_export(self):

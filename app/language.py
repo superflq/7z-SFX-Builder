@@ -10,7 +10,7 @@ LANG = {
         "mi_saveas": "另存为(&A)...", "mi_close": "关闭(&C)", "mi_mru": "历史文件(&R)",
         "mi_mru_clear": "清除列表(&L)", "mi_exit": "退出(&X)",
         "mi_options": "选项(&O)", "mi_lang": "语言(&L)",
-        "mi_help_en": "帮助(&P) EN", "mi_help_cn": "帮助(&P) CN", "mi_site": "主页(&S)",
+        "mi_help": "帮助(&P)", "mi_site": "主页(&S)",
         "mi_3rd": "3rd Party", "mi_sfxmod": "自解压模块", "mi_sfxsplit": "SFX 分卷工具",
         "mi_upx": "UPX", "mi_about": "关于(&B)",
         "mi_preset_mgr": "预置管理器",
@@ -183,6 +183,7 @@ LANG = {
         "grp_files_to_archive": "待打包文件", "btn_add_files": "添加文件",
         "btn_add_folder": "添加文件夹", "btn_remove": "移除", "btn_clear": "清空",
         "btn_discard": "放弃", "msg_lang_restart": "语言设置已保存，重启程序后生效。",
+        "opts_lang": "界面语言：", "opts_lang_hint": "切换语言将在重启后生效。",
         "msg_field_required": "必填字段不能为空！",
         "msg_module_info": "模块：{}\n大小：{} 字节", "msg_no_module": "未选择自解压模块。",
         "msg_help_missing": "文件不存在： {}", "opts_7z": "7z.exe 路径：",
@@ -201,7 +202,7 @@ LANG = {
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
         "mi_mru_clear": "&Clear List", "mi_exit": "E&xit",
         "mi_options": "&Options", "mi_lang": "&Language",
-        "mi_help_en": "Hel&p EN", "mi_help_cn": "Hel&p CN", "mi_site": "Home (&S)",
+        "mi_help": "Hel&p", "mi_site": "Home (&S)",
         "mi_3rd": "3rd Party", "mi_sfxmod": "SFX Modules", "mi_sfxsplit": "SFX Splitter",
         "mi_upx": "UPX", "mi_about": "&About",
         "mi_preset_mgr": "Preset Manager",
@@ -352,6 +353,7 @@ LANG = {
         "grp_files_to_archive": "Files to archive", "btn_add_files": "Add Files",
         "btn_add_folder": "Add Folder", "btn_remove": "Remove", "btn_clear": "Clear",
         "btn_discard": "Discard", "msg_lang_restart": "Language setting saved. Restart the program to apply.",
+        "opts_lang": "Interface language:", "opts_lang_hint": "Language change takes effect after restart.",
         "msg_field_required": "Required field cannot be empty!",
         "msg_module_info": "Module: {}\nSize: {} bytes", "msg_no_module": "No SFX module selected.",
         "msg_help_missing": "File not found: {}", "opts_7z": "7z.exe path:",
@@ -374,6 +376,10 @@ class L:
 
     def set_lang(self, lang):
         self.lang = lang if lang in LANG else "zh"
+
+    def get_lang(self):
+        """返回当前语言代码（"zh" / "en"）。"""
+        return self.lang
 
     def __call__(self, key, *args):
         text = LANG[self.lang].get(key) or LANG["zh"].get(key) or key

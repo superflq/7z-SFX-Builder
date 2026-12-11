@@ -15,8 +15,11 @@ env/
 build/
 dist/
 
-# 本项目临时产物（真实 3rdParty 资源位于上级目录，不受影响）
+# 本项目临时产物
 *.sfx
+# 例外：发布包必需的 SFX 模块与测试模块需随仓库分发
+!3rdParty/Modules/*.sfx
+!3rdParty/TEST.SFX
 test_*.exe
 CustomArc.7z
 ArcFList.lst
@@ -25,6 +28,9 @@ ArcFList.lst
 *.bak
 *.orig
 *.swp
+
+# 图标设计稿与旧图标备份（不入库）
+icon_design/
 
 # 编辑器 / 系统 / 本地工具文件
 .DS_Store

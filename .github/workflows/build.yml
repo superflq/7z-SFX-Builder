@@ -1,0 +1,60 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install PySide6 pyinstaller pytest
+
+      - name: Prepare test resources
+        shell: pwsh
+        run: |
+          # 测试仍按源码布局运行：APP_DIR 指向仓库上级目录，需在此构造出 3rdParty/Icon/Settings.ini
+          Copy-Item -Path "3rdParty" -Destination "../3rdParty" -Recurse -Force
+          Copy-Item -Path "Icon" -Destination "../Icon" -Recurse -Force
+          Copy-Item -Path "tests/fixtures/Settings.ini" -Destination "../Settings.ini" -Force
+
+      - name: Run tests
+        run: python -m pytest tests/test_core.py tests/test_e2e.py -q
+
+      - name: Build exe
+        run: python build_exe.py
+
+      - name: Package zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/7z SFX Builder" -DestinationPath "7zSFXBuilder-win64.zip" -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 7zSFXBuilder-win64
+          path: 7zSFXBuilder-win64.zip
+          if-no-files-found: error
+
+      - name: Publish Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: 7zSFXBuilder-win64.zip
