@@ -27,7 +27,7 @@
 
 - `push` 到 `main` 分支；
 - `pull_request` 到 `main` 分支；
-- 推送 `v*` 标签（例如 `git tag v2.5.0.5` 后 `git push origin v2.5.0.5`）。
+- 推送 `v*` 标签（例如 `git tag v3.0.0.0` 后 `git push origin v3.0.0.0`）。
 
 执行流程：
 

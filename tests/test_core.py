@@ -3,6 +3,7 @@
 
 运行：python tests/test_core.py
 """
+import ctypes
 import os
 import shutil
 import struct
@@ -25,6 +26,28 @@ from app import win_resources  # noqa: E402
 REAL_INI = os.path.join(APP_DIR, "Settings.ini")
 MODULE = os.path.join(APP_DIR, "3rdParty", "Modules", "7zsd_LZMA2.sfx")
 ICON = os.path.join(APP_DIR, "Icon", "icon.ico")
+# 24px 小图标（原仓库资源，约 3.6KB）：资源替换测试用它，
+# 避免大图标（icon.ico 约 136KB）天然超出「文件不应异常膨胀」的体积容差断言。
+ICON_SMALL = os.path.join(APP_DIR, "Icon", "icon_24x24.ico")
+
+
+class VS_FIXEDFILEINFO(ctypes.Structure):
+    """version.dll 返回的根值结构（"\\\\" 查询结果），字段顺序按 MS PE 规范。"""
+    _fields_ = [
+        ("dwSignature", ctypes.c_uint32),
+        ("dwStrucVersion", ctypes.c_uint32),
+        ("dwFileVersionMS", ctypes.c_uint32),
+        ("dwFileVersionLS", ctypes.c_uint32),
+        ("dwProductVersionMS", ctypes.c_uint32),
+        ("dwProductVersionLS", ctypes.c_uint32),
+        ("dwFileFlagsMask", ctypes.c_uint32),
+        ("dwFileFlags", ctypes.c_uint32),
+        ("dwOS", ctypes.c_uint32),
+        ("dwFileType", ctypes.c_uint32),
+        ("dwFileSubtype", ctypes.c_uint32),
+        ("dwFileDateMS", ctypes.c_uint32),
+        ("dwFileDateLS", ctypes.c_uint32),
+    ]
 
 
 def keys_of(text):
@@ -376,7 +399,8 @@ class TestWinResources(unittest.TestCase):
 
     def test_update_icon_and_versioninfo(self):
         self.assertTrue(os.path.isfile(ICON), "缺少 Icon/icon.ico")
-        win_resources.update_icon(self.sfx, ICON)
+        self.assertTrue(os.path.isfile(ICON_SMALL), "缺少 Icon/icon_24x24.ico")
+        win_resources.update_icon(self.sfx, ICON_SMALL)
         fields = {
             "7zSFXBuilder_Res_FileVersion": "1.2.3.4",
             "7zSFXBuilder_Res_CompanyName": "QA 公司",
@@ -438,6 +462,69 @@ class TestWinResources(unittest.TestCase):
                 self.assertIn(value.encode("utf-16-le"), data, f"版本字段 {value} 未写入")
         finally:
             k32.FreeLibrary(hmod)
+
+    def test_versioninfo_parseable_by_version_dll(self):
+        """version.dll 权威解析回归（P1）：块结构错误时 GetFileVersionInfoSizeW=0。
+
+        断言链：GetFileVersionInfoSizeW>0 → GetFileVersionInfoW → VerQueryValueW
+        取 \\（VS_FIXEDFILEINFO）、\\VarFileInfo\\Translation 与语表下的
+        FileVersion/CompanyName，比对写入值。
+        """
+        from ctypes import wintypes as wt
+        # 标准键名（VersionInfo.res_keys() 方案）：资源管理器/version.dll
+        # 只按标准键名检索；7zSFXBuilder_Res_* 前缀键名仅用于配置附加行。
+        fields = {
+            "FileVersion": "2.3.4.5",
+            "CompanyName": "QA 公司",
+            "ProductName": "QA Product",
+        }
+        win_resources.update_versioninfo(self.sfx, fields, "2.3.4.5")
+
+        version = ctypes.WinDLL("version.dll")
+        version.GetFileVersionInfoSizeW.argtypes = [wt.LPCWSTR, ctypes.POINTER(wt.DWORD)]
+        version.GetFileVersionInfoSizeW.restype = wt.DWORD
+        version.GetFileVersionInfoW.argtypes = [wt.LPCWSTR, wt.DWORD, wt.DWORD, wt.LPVOID]
+        version.GetFileVersionInfoW.restype = wt.BOOL
+        version.VerQueryValueW.argtypes = [wt.LPCVOID, wt.LPCWSTR,
+                                           ctypes.POINTER(ctypes.c_void_p),
+                                           ctypes.POINTER(wt.UINT)]
+        version.VerQueryValueW.restype = wt.BOOL
+
+        # 1) 尺寸必须 >0（原缺陷：结构错误时返回 0，资源管理器版本页为空）
+        size = version.GetFileVersionInfoSizeW(self.sfx, None)
+        self.assertGreater(size, 0, "GetFileVersionInfoSizeW 应识别版本资源（>0）")
+        buf = ctypes.create_string_buffer(size)
+        self.assertTrue(version.GetFileVersionInfoW(self.sfx, 0, size, buf),
+                        "GetFileVersionInfoW 读取应成功")
+
+        lplen = wt.UINT(0)
+        pval = ctypes.c_void_p()
+        # 2) 根值 \：VS_FIXEDFILEINFO 签名与版本号
+        self.assertTrue(version.VerQueryValueW(buf, "\\", ctypes.byref(pval),
+                                               ctypes.byref(lplen)),
+                        "查询 \\ 应返回 VS_FIXEDFILEINFO")
+        self.assertEqual(lplen.value, 52, "根值长度应为 sizeof(VS_FIXEDFILEINFO)=52")
+        ffi = VS_FIXEDFILEINFO.from_buffer_copy(ctypes.string_at(pval.value, 52))
+        self.assertEqual(ffi.dwSignature, 0xFEEF04BD, "dwSignature 应为 0xFEEF04BD")
+        ms, ls = win_resources._ver_to_dwords("2.3.4.5")
+        self.assertEqual((ffi.dwFileVersionMS, ffi.dwFileVersionLS), (ms, ls))
+        self.assertEqual((ffi.dwProductVersionMS, ffi.dwProductVersionLS), (ms, ls))
+
+        # 3) 语表 Translation → 8 字符语表键 → 字符串字段
+        self.assertTrue(version.VerQueryValueW(buf, "\\VarFileInfo\\Translation",
+                                               ctypes.byref(pval), ctypes.byref(lplen)),
+                        "查询 \\VarFileInfo\\Translation 应成功")
+        words = ctypes.cast(pval.value, ctypes.POINTER(wt.WORD))
+        lang, codepage = words[0], words[1]
+        prefix = f"\\StringFileInfo\\{lang:04x}{codepage:04x}"
+        for key, expect in (("FileVersion", "2.3.4.5"),
+                            ("CompanyName", "QA 公司"),
+                            ("ProductName", "QA Product")):
+            self.assertTrue(version.VerQueryValueW(buf, f"{prefix}\\{key}",
+                                                   ctypes.byref(pval), ctypes.byref(lplen)),
+                            f"查询 {prefix}\\{key} 应成功")
+            self.assertEqual(ctypes.wstring_at(pval.value), expect,
+                             f"{key} 经 version.dll 读回应与写入值一致")
 
 
 if __name__ == "__main__":

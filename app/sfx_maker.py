@@ -164,7 +164,7 @@ class SFXBuilder:
                 vi = p.version_info
                 try:
                     win_resources.update_versioninfo(
-                        sfx_module, vi.keys(), vi.file_version)
+                        sfx_module, vi.res_keys(), vi.file_version)
                     self.report("version_ok", 1)
                 except Exception:
                     self.report("version_fail", 2)

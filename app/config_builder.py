@@ -89,6 +89,28 @@ class VersionInfo:
             "7zSFXBuilder_Res_PrivateBuild": self.private_build,
         }
 
+    def res_keys(self):
+        """写入 RT_VERSION 资源用的标准 StringFileInfo 键名。
+
+        keys() 的 7zSFXBuilder_Res_* 前缀键名仅用于配置附加行（原版格式兼容）；
+        版本资源必须使用标准键名（FileVersion/CompanyName/...），
+        version.dll 与资源管理器只按标准键名检索，前缀键名会导致详细信息页为空。
+        """
+        return {
+            "FileVersion": self.file_version,
+            "CompanyName": self.company_name,
+            "Comments": self.comments,
+            "FileDescription": self.file_description,
+            "ProductVersion": self.product_version,
+            "ProductName": self.product_name,
+            "LegalCopyright": self.legal_copyright,
+            "LegalTrademarks": self.legal_trademarks,
+            "InternalName": self.internal_name,
+            "OriginalFileName": self.original_file_name,
+            "SpecialBuild": self.special_build,
+            "PrivateBuild": self.private_build,
+        }
+
 
 @dataclass
 class SFXProject:

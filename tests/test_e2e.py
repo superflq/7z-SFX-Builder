@@ -88,7 +88,8 @@ class TestE2E(unittest.TestCase):
         with open(lst, "w", encoding="utf-8") as f:
             f.write("\r\n".join('"%s"' % x for x in (F_CN, F_A)))
         r = subprocess.run([SEVENZIP, "a", cls.arc, "@" + lst,
-                            "-mx=9", "-m0=LZMA2", "-md=64m", "-ms=on"],
+                            "-mx=9", "-m0=LZMA2", "-md=64m", "-ms=on",
+                            "-sccUTF-8"],
                            capture_output=True, text=True,
                            creationflags=subprocess.CREATE_NO_WINDOW)
         assert r.returncode == 0, f"测试自打包失败: {r.stdout}"
@@ -106,8 +107,13 @@ class TestE2E(unittest.TestCase):
         return self._7z_on(self.exe, *args)
 
     def _7z_on(self, target, *args):
-        """对指定文件执行 7z 子命令。7z 输出中文用系统代码页，按字节手动解码。"""
-        r = subprocess.run([SEVENZIP, *args, target],
+        """对指定文件执行 7z 子命令并解析 stdout。
+
+        -sccUTF-8 强制 7z 控制台输出为 UTF-8：CI（英文 Windows，ANSI=cp1252）
+        下按系统代码页输出的中文文件名会变成 `____.txt`，导致断言失败。
+        解码保持 utf-8 → gb18030 回退链（兼容不支持该开关的旧版 7z）。
+        """
+        r = subprocess.run([SEVENZIP, *args, "-sccUTF-8", target],
                            capture_output=True,
                            creationflags=subprocess.CREATE_NO_WINDOW)
         try:

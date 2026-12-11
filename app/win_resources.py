@@ -46,9 +46,23 @@ _UPDATE_RESOURCE.restype = wintypes.BOOL
 
 _LONG_PTR = ctypes.c_ssize_t  # Python 3.12 的 ctypes.wintypes 无 LONG_PTR
 
+# 枚举回调类型：必须显式声明 restype 与全部参数类型，
+# 否则 x64 下回调返回值可能被截断/解释为垃圾值，导致枚举提前终止。
+_ENUM_NAMES_FUNC = ctypes.WINFUNCTYPE(
+    ctypes.c_int, wintypes.HMODULE, wintypes.LPVOID, wintypes.LPVOID, _LONG_PTR)
+_ENUM_LANGS_FUNC = ctypes.WINFUNCTYPE(
+    ctypes.c_int, wintypes.HMODULE, wintypes.LPVOID, wintypes.LPVOID,
+    wintypes.WORD, _LONG_PTR)
+
 _ENUM_RES_NAMES = kernel32.EnumResourceNamesW
-_ENUM_RES_NAMES.argtypes = [wintypes.HMODULE, wintypes.LPVOID, wintypes.LPVOID, _LONG_PTR]
+_ENUM_RES_NAMES.argtypes = [wintypes.HMODULE, wintypes.LPVOID,
+                            _ENUM_NAMES_FUNC, _LONG_PTR]
 _ENUM_RES_NAMES.restype = wintypes.BOOL
+
+_ENUM_RES_LANGS = kernel32.EnumResourceLanguagesW
+_ENUM_RES_LANGS.argtypes = [wintypes.HMODULE, wintypes.LPVOID, wintypes.LPVOID,
+                            _ENUM_LANGS_FUNC, _LONG_PTR]
+_ENUM_RES_LANGS.restype = wintypes.BOOL
 
 
 def _int_res(value) -> bool:
@@ -56,7 +70,7 @@ def _int_res(value) -> bool:
     return isinstance(value, int) or (isinstance(value, int) and value < 65536)
 
 
-def _res_name_to_py(ptr: int):
+def _res_name_to_py(ptr) -> "int | str":
     """把 EnumResourceNames 回调里的 name 指针转成 Python 值（int ID 或 str）。"""
     v = int(ptr)
     if v >> 16 == 0:  # IS_INTRESOURCE
@@ -64,50 +78,53 @@ def _res_name_to_py(ptr: int):
     return ctypes.c_wchar_p(v).value or ""
 
 
-def enum_resource_names(exe_path: str, res_type: int):
-    """枚举 exe 中指定类型的资源名。返回 [(name, lang)] 列表。"""
-    results = []
+def _enum_names(hmod, res_type: int) -> list:
+    """枚举指定类型下的全部资源名（不含语言维度）。"""
+    names = []
 
-    def on_name(hmod, type_ptr, name_ptr, lparam):
-        results.append([_res_name_to_py(name_ptr), None])
-        return True
+    def on_name(hmod_, type_ptr, name_ptr, lparam):
+        names.append(_res_name_to_py(name_ptr))
+        return 1  # 继续枚举
 
-    CMPFUNC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMODULE, wintypes.LPVOID,
-                                 wintypes.LPVOID, _LONG_PTR)
-    cb = CMPFUNC(on_name)
-    hmod = kernel32.LoadLibraryExW(exe_path, None, 2)  # LOAD_LIBRARY_AS_DATAFILE
-    if not hmod:
-        return results
-    try:
-        _ENUM_RES_NAMES(hmod, res_type, cb, 0)
-    finally:
-        kernel32.FreeLibrary(hmod)
-    # 枚举语言
+    cb = _ENUM_NAMES_FUNC(on_name)
+    _ENUM_RES_NAMES(hmod, res_type, cb, 0)
+    return names
+
+
+def _enum_langs(hmod, res_type: int, name) -> list:
+    """枚举指定资源的全部语言 ID。"""
     langs = []
 
-    def on_lang(hmod, type_ptr, name_ptr, lang_word, lparam):
-        langs.append(lang_word)
-        return True
+    def on_lang(hmod_, type_ptr, name_ptr, lang_word, lparam):
+        langs.append(int(lang_word))
+        return 1  # 继续枚举
 
-    CMPFUNC2 = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMODULE, wintypes.LPVOID,
-                                  wintypes.LPVOID, wintypes.WORD, _LONG_PTR)
-    cb2 = CMPFUNC2(on_lang)
-    hmod = kernel32.LoadLibraryExW(exe_path, None, 2)
-    if hmod:
-        try:
-            _ENUM_RES_LANGUAGES = kernel32.EnumResourceLanguagesW
-            _ENUM_RES_LANGUAGES.argtypes = [wintypes.HMODULE, wintypes.LPVOID, wintypes.LPVOID,
-                                            CMPFUNC2, _LONG_PTR]
-            _ENUM_RES_LANGUAGES.restype = wintypes.BOOL
-            for name, _ in list(results):
-                name_arg = ctypes.cast(ctypes.c_wchar_p(name), ctypes.c_void_p) if isinstance(name, str) else name
-                _ENUM_RES_LANGUAGES(hmod, res_type, name_arg, cb2, 0)
-        finally:
-            kernel32.FreeLibrary(hmod)
+    cb = _ENUM_LANGS_FUNC(on_lang)
+    name_arg = ctypes.c_wchar_p(name) if isinstance(name, str) \
+        else ctypes.c_void_p(name)
+    _ENUM_RES_LANGS(hmod, res_type, name_arg, cb, 0)
+    return langs
+
+
+def enum_resource_names(exe_path: str, res_type: int) -> list:
+    """枚举 exe 中指定类型的全部资源，返回 [(name, lang)] 列表。
+
+    同名资源可能存在多个语言层，此处返回全部 (name, lang) 组合，
+    供删除/替换时逐一处理（避免残留旧语言层）。
+    """
     out = []
-    for idx, (name, _) in enumerate(results):
-        lang = langs[idx] if idx < len(langs) else 0
-        out.append((name, lang))
+    hmod = kernel32.LoadLibraryExW(exe_path, None, 2)  # LOAD_LIBRARY_AS_DATAFILE
+    if not hmod:
+        return out
+    try:
+        for name in _enum_names(hmod, res_type):
+            langs = _enum_langs(hmod, res_type, name)
+            if langs:
+                out.extend((name, lg) for lg in langs)
+            else:
+                out.append((name, 0))
+    finally:
+        kernel32.FreeLibrary(hmod)
     return out
 
 
@@ -150,48 +167,34 @@ def _parse_ico(ico_path: str):
 
 
 def update_icon(exe_path: str, ico_path: str) -> None:
-    """替换 exe 的第一个图标组。"""
+    """替换 exe 的第一个图标组。
+
+    确定性策略（不依赖枚举结果的差异）：删除全部旧 RT_ICON（含所有语言层），
+    再以统一语言从 ID=1 起连续写入全部新图像，最后重建 RT_GROUP_ICON。
+    无论旧 exe 是否枚举得到 RT_ICON，最终资源布局都一致。
+    """
     entries, images = _parse_ico(ico_path)
-    existing = enum_resource_names(exe_path, RT_GROUP_ICON)
-    if existing:
-        group_name, group_lang = existing[0]
+    existing_groups = enum_resource_names(exe_path, RT_GROUP_ICON)
+    if existing_groups:
+        group_name, group_lang = existing_groups[0]
     else:
         group_name, group_lang = 1, 0
     icon_lang = group_lang or 1049
+
+    old_icons = enum_resource_names(exe_path, RT_ICON)
 
     hupdate = kernel32.BeginUpdateResourceW(exe_path, False)
     if not hupdate:
         raise OSError("BeginUpdateResourceW failed")
     try:
-        # 1. 删除旧的 RT_ICON（保留将被复用的名字）
-        for name, lang in enum_resource_names(exe_path, RT_ICON):
-            if isinstance(name, str) or name >= len(images):
-                pass  # 先全部删除再重建
-        old_icons = enum_resource_names(exe_path, RT_ICON)
-        # 找出可用于新图像的名字
-        free_ids = []
+        # 1. 删除所有旧 RT_ICON（含全部语言层）
         for name, lang in old_icons:
-            if isinstance(name, int):
-                free_ids.append(name)
-        used = set()
-        new_ids = []
-        for i in range(len(images)):
-            if i < len(free_ids):
-                nid = free_ids[i]
-            else:
-                nid = (max(free_ids) + 1 + i - len(free_ids)) if free_ids else i + 1
-                while nid in used or any(nid == n for n, _ in old_icons):
-                    nid += 1
-            used.add(nid)
-            new_ids.append(nid)
-        # 删除所有旧 RT_ICON
-        for name, lang in old_icons:
-            if name not in used:
-                _update_resource(hupdate, RT_ICON, name, lang, None)
-        # 写入新图像
+            _update_resource(hupdate, RT_ICON, name, lang, None)
+        # 2. 以统一 lang 从 1 开始连续写入全部新图像
+        new_ids = list(range(1, len(images) + 1))
         for nid, img in zip(new_ids, images):
             _update_resource(hupdate, RT_ICON, nid, icon_lang, img)
-        # 2. 重建 RT_GROUP_ICON
+        # 3. 重建 RT_GROUP_ICON，指向新图像 ID
         group = struct.pack("<HHH", 0, 1, len(entries))
         for (width, height, colors, planes, bitcount, size), nid in zip(entries, new_ids):
             group += struct.pack("<BBBBHHIH", width % 256, height % 256, colors, 0,
@@ -213,61 +216,92 @@ def _align32(data: bytes) -> bytes:
     return data + b"\x00" * pad
 
 
-def _str_pair(key: str, value: str, lang_id: int = 0, codepage: int = 1200) -> bytes:
-    """String/StringVal 对。"""
-    key_b = key.encode("utf-16-le") + b"\x00\x00"
-    val_b = value.encode("utf-16-le") + b"\x00\x00" if value else b"\x00\x00"
-    key_b = _align32(key_b)
-    val_b = _align32(val_b)
-    header = struct.pack("<HHI", 6, 0, 1) + key_b
-    return struct.pack("<HHI", 6 + len(key_b) + len(val_b), len(val_b), 0) + key_b + val_b
+def _key_field(text: str) -> bytes:
+    """szKey 字段：UTF-16LE + 终止符 + 对齐填充。
+
+    对齐规则（MS PE 规范）：块头固定 6 字节，其后是 szKey；szKey 之后的
+    Value/子块必须落在 32 位边界。因此按「块头 6B + szKey」整体对 4 取齐补零，
+    而不是对 szKey 自身补齐（后者会让后续元素落在非对齐地址）。
+    """
+    key = text.encode("utf-16-le") + b"\x00\x00"
+    pad = (4 - ((6 + len(key)) % 4)) % 4
+    return key + b"\x00" * pad
+
+
+def _str_pair(key: str, value: str) -> bytes:
+    """String 块：块头 + szKey + 字符串值（含终止符，32 位对齐）。
+
+    规范要求：wValueLength 以「字数」计（UTF-16 字符数含终止符，不含填充），
+    wType=1（文本）；wLength 为块实际总长（含 szKey/值的对齐填充）。
+    """
+    key_b = _key_field(key)
+    val_raw = value.encode("utf-16-le") + b"\x00\x00"
+    val_b = _align32(val_raw)
+    wlen = 6 + len(key_b) + len(val_b)
+    return struct.pack("<HHH", wlen, len(val_raw) // 2, 1) + key_b + val_b
 
 
 def _string_block(fields: dict, lang_id: int, codepage: int = 1200) -> bytes:
-    """StringFileInfo 块。"""
-    strings = b""
-    for k, v in fields.items():
-        strings += _str_pair(k, v, lang_id, codepage)
-    key = "StringFileInfo".encode("utf-16-le") + b"\x00\x00"
-    key = _align32(key)
-    sub_key = f"{codepage:08x}{lang_id:04x}".encode("ascii") + b"\x00\x00"
-    sub_key = _align32(sub_key)
-    sub_hdr = struct.pack("<HHI", 6 + len(sub_key), 0, 0) + sub_key
-    block = key + struct.pack("<HHI", 6 + len(sub_key) + len(strings), 0, 0) + sub_key + strings
-    # 修正子块长度
-    sub_len = 6 + len(sub_key) + len(strings)
-    block = key + struct.pack("<HHI", sub_len, 0, 0) + sub_key + strings
-    total_len = 6 + len(key) + sub_len
-    return struct.pack("<HHI", total_len, 0, 0) + key + struct.pack("<HHI", sub_len, 0, 0) + sub_key + strings
+    """StringFileInfo 块：块头(wValueLength=0,wType=1) + StringTable + 各 String。
+
+    语表键按规范为 8 个十六进制字符 f"{lang_id:04x}{codepage:04x}"
+    （如 "040904b0"）；version.dll 查询子键时正是按 Translation 值以
+    %04x%04x 格式推导，键长或格式不符都会导致字段查询失败。
+    """
+    key_b = _key_field("StringFileInfo")
+    table_key_b = _key_field(f"{lang_id:04x}{codepage:04x}")
+    strings = b"".join(_str_pair(k, v) for k, v in fields.items())
+    table = struct.pack("<HHH", 6 + len(table_key_b) + len(strings), 0, 1) \
+        + table_key_b + strings
+    return struct.pack("<HHH", 6 + len(key_b) + len(table), 0, 1) + key_b + table
 
 
 def _var_block(lang_id: int, codepage: int = 1200) -> bytes:
-    key = "VarFileInfo".encode("utf-16-le") + b"\x00\x00"
-    key = _align32(key)
-    sub_key = "Translation".encode("utf-16-le") + b"\x00\x00"
-    sub_key = _align32(sub_key)
+    """VarFileInfo 块：块头(wValueLength=0,wType=0) + Var('Translation') 子块。
+
+    Var 子块 wValueLength 以字数计（Translation 为 4 字节 = 2 字），wType=0（二进制）。
+    """
+    key_b = _key_field("VarFileInfo")
+    sub_key_b = _key_field("Translation")
     val = struct.pack("<HH", lang_id, codepage)
-    sub_len = 6 + len(sub_key) + len(val)
-    total_len = 6 + len(key) + sub_len
-    return struct.pack("<HHI", total_len, 0, 0) + key + struct.pack("<HHI", sub_len, 0, 0) + sub_key + val
+    var = struct.pack("<HHH", 6 + len(sub_key_b) + len(val), len(val) // 2, 0) \
+        + sub_key_b + val
+    return struct.pack("<HHH", 6 + len(key_b) + len(var), 0, 0) + key_b + var
 
 
 def build_versioninfo(fields: dict, file_version_ms: int = 0, file_version_ls: int = 0,
                       lang_id: int = 0x0409, codepage: int = 1200) -> bytes:
-    """构建完整 VS_VERSIONINFO 资源二进制。fields: StringFileInfo 键值对。"""
-    # VS_FIXEDFILEINFO
+    """构建完整 VS_VERSIONINFO 资源二进制（version.dll 可权威解析）。
+
+    结构（MS PE 规范）：
+      VS_VERSIONINFO 块头(wValueLength=52, wType=0) + "VS_VERSION_INFO"
+        + VS_FIXEDFILEINFO(52B, 首字段 dwSignature=0xFEEF04BD)
+        + StringFileInfo(wType=1) + VarFileInfo(wType=0)
+    各块 wLength 与实际写入字节数严格一致（含全部对齐填充）。
+    """
     signature = 0xFEEF04BD
     struct_version = 0x00010000
     flags_mask = 0x0000003F
-    fixed = struct.pack("<IIIIIIIIIIIII", 0x00000040, signature, struct_version, 0,
-                        flags_mask, 0, 0, file_version_ms, file_version_ls,
-                        file_version_ms, file_version_ls, 0, 0)
-    fixed = fixed[:52] if len(fixed) >= 52 else fixed.ljust(52, b"\x00")
-    ffi = _align32("VS_VERSION_INFO".encode("utf-16-le") + b"\x00\x00")
-    value_pad = _align32(fixed)
+    fixed = struct.pack(
+        "<13I",
+        signature,          # dwSignature（必须位于偏移 0，version.dll 依此校验）
+        struct_version,     # dwStrucVersion
+        file_version_ms,    # dwFileVersionMS
+        file_version_ls,    # dwFileVersionLS
+        file_version_ms,    # dwProductVersionMS
+        file_version_ls,    # dwProductVersionLS
+        flags_mask,         # dwFileFlagsMask
+        0,                  # dwFileFlags
+        0x00040004,         # dwOS = VOS_NT_WINDOWS32
+        0x00000001,         # dwFileType = VFT_APP
+        0,                  # dwFileSubtype
+        0, 0,               # dwFileDateMS/LS
+    )
+    ffi = _key_field("VS_VERSION_INFO")  # 6 + 32 字节键名整体对齐 → 值落在 32 位边界
     body = _string_block(fields, lang_id, codepage) + _var_block(lang_id, codepage)
-    total = 6 + len(ffi) + len(value_pad) + len(body)
-    return struct.pack("<HHI", total, 0, 0) + ffi + value_pad + body
+    total = 6 + len(ffi) + len(fixed) + len(body)
+    header = struct.pack("<HHH", total, len(fixed), 0)  # wValueLength=52, wType=0
+    return header + ffi + fixed + body
 
 
 def _ver_to_dwords(version: str):
