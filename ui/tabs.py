@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QFileDialog, QFormLayout, QGridLayout,
-    QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
     QMenu, QMessageBox, QPlainTextEdit, QPushButton, QRadioButton, QSpinBox,
     QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
@@ -342,6 +342,13 @@ class ListTabBase(BaseTab):
         self.table.setColumnCount(len(self.columns))
         self.table.setAlternatingRowColors(True)
         self.table.setHorizontalHeaderLabels([TR(k) for k, _ in self.columns])
+        # 列头/内容自适应宽度：默认固定列宽会截断中文列头（如"文件/文件夹路径"）；
+        # 末列拉伸填满表格右侧空白。关闭点击表头排序：排序只重排视图不动数据
+        # 列表，会与 entries() 顺序错位导致编辑错行。
+        hdr = self.table.horizontalHeader()
+        self.table.setSortingEnabled(False)
+        hdr.setSectionResizeMode(QHeaderView.ResizeToContents)
+        hdr.setStretchLastSection(True)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)

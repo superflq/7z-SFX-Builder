@@ -6,7 +6,7 @@
 ## 建议对话框文案
 
 ```text
-7z SFX Builder v3.0.0.2（Python 版）
+7z SFX Builder v3.0.0.3（Python 版）
 
 为 Oleg Scherbakov 修改版 7z SFX 模块创建与管理自解压配置文件，
 并通过 7z 打包、图标与版本信息更新、UPX 压缩和二进制拼接，
@@ -24,7 +24,7 @@ Python 版：现代化重构（PySide6）
 | 项目 | 内容 |
 |---|---|
 | 名称 | 7z SFX Builder（Python 版） |
-| 版本 | v3.0.0.2（自 3.0.0.0 起为 Python 版独立版本线，不再沿用原版标识） |
+| 版本 | v3.0.0.3（自 3.0.0.0 起为 Python 版独立版本线，不再沿用原版标识） |
 | 作者 | Python 版：现代化重构实现；原版作者 Igor Rock（SourceForge，v2.1） |
 | 技术栈 | Python 3.12.16、PySide6 6.12.1、Qt Fusion 风格 + 自定义 QSS、ctypes（Windows 资源 API） |
 | 支持平台 | Windows（图标/版本信息更新依赖 Windows 资源 API） |
