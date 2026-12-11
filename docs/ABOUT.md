@@ -12,7 +12,8 @@
 并通过 7z 打包、图标与版本信息更新、UPX 压缩和二进制拼接，
 一键生成可分发的自解压 EXE。
 
-原版：Igor Rock（AutoIt3，v2.5.0.5）
+原版：Igor Rock（SourceForge，v2.1）
+AutoIt3 中文化修改版：v2.5.0.5
 Python 版：现代化重构（PySide6）
 
 支持中英双语；兼容原版配置文件、Settings.ini 与第三方工具链。
@@ -24,7 +25,7 @@ Python 版：现代化重构（PySide6）
 |---|---|
 | 名称 | 7z SFX Builder（Python 版） |
 | 版本 | v3.0.0.0（自 3.0.0.0 起为 Python 版独立版本线，不再沿用原版标识） |
-| 作者 | Python 版：现代化重构实现；原版作者 Igor Rock |
+| 作者 | Python 版：现代化重构实现；原版作者 Igor Rock（SourceForge，v2.1） |
 | 技术栈 | Python 3.12.16、PySide6 6.12.1、Qt Fusion 风格 + 自定义 QSS、ctypes（Windows 资源 API） |
 | 支持平台 | Windows（图标/版本信息更新依赖 Windows 资源 API） |
 | 界面语言 | 简体中文 / English（设置菜单切换，重启生效） |
@@ -32,7 +33,8 @@ Python 版：现代化重构（PySide6）
 
 ## 致谢
 
-- **Igor Rock**：原版 AutoIt3 工具作者（<https://github.com/superfluq/7zSFX>，原版仓库已废弃）。
+- **Igor Rock**：原版工具作者（SourceForge 项目 <https://sourceforge.net/projects/s-zipsfxbuilder/>，v2.1）。
+- **中文化修改版作者**：AutoIt3 中文化修改版（<https://github.com/superfluq/7zSFX>，v2.5.0.5，已停止维护）。
 - **Oleg Scherbakov**：修改版 7z SFX 模块作者（<https://github.com/OlegScherbakov/7zSFX>）。
 - **Igor Pavlov**：7-Zip 压缩工具与 7z 格式。
 - **UPX 团队**：可执行文件压缩工具。
@@ -40,7 +42,8 @@ Python 版：现代化重构（PySide6）
 
 ## 相关链接
 
-- 原版仓库（已废弃）：<https://github.com/superfluq/7zSFX>
+- 原版项目主页（v2.1）：<https://sourceforge.net/projects/s-zipsfxbuilder/>
+- AutoIt3 中文化修改版仓库（已废弃，v2.5.0.5）：<https://github.com/superfluq/7zSFX>
 - Oleg Scherbakov SFX 模块：<https://github.com/OlegScherbakov/7zSFX>
 - SFX Builder 项目主页：<http://sourceforge.net/projects/s-zipsfxbuilder/>
 - UPX 官方站点：<http://upx.sourceforge.net>

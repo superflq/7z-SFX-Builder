@@ -4,7 +4,7 @@
 
 ## 1. 仓库信息
 
-- 仓库地址：<https://github.com/superflq/7z-SFX-Builder>（账号是 `superflq`，注意与原版作者的 `superfluq` 区分）
+- 仓库地址：<https://github.com/superflq/7z-SFX-Builder>（账号是 `superflq`，注意与 AutoIt3 中文化修改版的 `superfluq` 区分）
 - 默认分支：`main`
 - 可见性：建议设为 Public；许可证尚未确定（README 中为「待定」），公开前请由所有者确定并补充 `LICENSE` 文件。
 

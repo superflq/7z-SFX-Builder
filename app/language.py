@@ -164,7 +164,7 @@ LANG = {
         "ver_original": "原始文件名", "ver_special": "专用版本", "ver_private": "个人版本",
         # 关于
         "about_title": "关于",
-        "about_text": "7z SFX Builder (Python 现代化版)\n\n基于 Oleg Scherbakov 修改版 7z SFX 模块\n创建与管理自解压配置文件\n\n原版：Igor Rock (AutoIt3)\nPython 版：现代化重构（PySide6）",
+        "about_text": "7z SFX Builder (Python 现代化版)\n\n基于 Oleg Scherbakov 修改版 7z SFX 模块\n创建与管理自解压配置文件\n\n原版：Igor Rock (SourceForge v2.1)\nAutoIt3 中文化修改版：v2.5.0.5\nPython 版：现代化重构（PySide6）",
         # SFX 选项（压缩设置）
         "sfxopt_title": "7-Zip 压缩选项",
         "sfxopt_level": "压缩等级：", "sfxopt_method": "压缩方式：",
@@ -337,7 +337,7 @@ LANG = {
         "ver_copyright": "Legal copyright", "ver_trademarks": "Legal trademarks", "ver_internal": "Internal name",
         "ver_original": "Original file name", "ver_special": "Special build", "ver_private": "Private build",
         "about_title": "About",
-        "about_text": "7z SFX Builder (Python Edition)\n\nCreate and manage SFX config files for\nthe modified 7z SFX module by Oleg Scherbakov\n\nOriginal: Igor Rock (AutoIt3)\nPython edition: modernized rebuild (PySide6)",
+        "about_text": "7z SFX Builder (Python Edition)\n\nCreate and manage SFX config files for\nthe modified 7z SFX module by Oleg Scherbakov\n\nOriginal: Igor Rock (SourceForge v2.1)\nAutoIt3 Chinese mod: v2.5.0.5\nPython edition: modernized rebuild (PySide6)",
         "sfxopt_title": "7-Zip Compression Options",
         "sfxopt_level": "Level:", "sfxopt_method": "Method:",
         "sfxopt_dict": "Dictionary:", "sfxopt_block": "Block size:",
