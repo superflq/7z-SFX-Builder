@@ -206,15 +206,21 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.tabwidget)
 
     def _fit_window_size(self):
-        """按所有页签内容与窗口框架计算最小/初始尺寸，保证任何页签都不被裁切。
+        """按页签内容、标签栏宽度与窗口框架计算最小/初始尺寸。
 
-        宽度取最宽页签的 sizeHint（主界面表单），高度取最高页签（SFX 文件页），
-        再加上菜单栏/工具栏/标签栏/状态栏与边框。不硬编码像素，跟随字体与 DPI。
+        宽度取「最宽页签内容」与「标签栏一行总宽」的较大者——真实字体
+        （微软雅黑）下 9 个标签的总宽可能超过页签内容宽度，漏算会导致
+        标签栏溢出、部分页签被滚动箭头藏起。
+        高度取各页签 minimumSizeHint（紧凑可行下限，内容不裁切），避免
+        按偏好高度撑出超出屏幕的窗口。
+        全部在运行时按当前字体/DPI 实测，不硬编码像素。
         """
-        hint_w = max(t.sizeHint().width() for t in self.tabs_widgets)
-        hint_h = max(t.sizeHint().height() for t in self.tabs_widgets)
         tw = self.tabwidget
-        chrome_w = 16  # 页面左右边框 + 余量（平台字体差异、DPI 取整）
+        avail = self.screen().availableGeometry()
+        page_w = max(t.sizeHint().width() for t in self.tabs_widgets)
+        bar_w = tw.tabBar().sizeHint().width() + 24  # 标签栏两侧边距
+        chrome_w = 16                                 # 页面左右边框 + 余量
+        page_h = max(t.minimumSizeHint().height() for t in self.tabs_widgets)
         chrome_h = (
             8                                   # 页面上下边框
             + tw.tabBar().sizeHint().height()   # 标签栏
@@ -223,11 +229,10 @@ class MainWindow(QMainWindow):
             + self.statusBar().sizeHint().height()
             + 16                                # 余量
         )
-        min_w, min_h = hint_w + chrome_w, hint_h + chrome_h
+        min_w = min(max(page_w, bar_w) + chrome_w, avail.width() - 40)
+        min_h = min(page_h + chrome_h, avail.height() - 60)
         self.setMinimumSize(min_w, min_h)
-        # 初始即用最小适配尺寸；屏幕不足时收缩到可用区域
-        avail = self.screen().availableGeometry()
-        self.resize(min(min_w, avail.width() - 40), min(min_h, avail.height() - 80))
+        self.resize(min_w, min_h)
 
     # ------------------------------------------------------------------
     # 数据同步（§3.2）
