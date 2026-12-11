@@ -7,8 +7,8 @@ import webbrowser
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import (
-    QApplication, QFileDialog, QLabel, QMainWindow, QMenu, QMessageBox,
-    QPushButton, QStatusBar, QTabWidget, QVBoxLayout, QWidget,
+    QFileDialog, QLabel, QMainWindow, QMenu, QMessageBox,
+    QStatusBar, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from app.config_builder import SFXProject, build_config
@@ -25,7 +25,7 @@ from ui.tabs import (
     TabShortcuts, TabTitleText,
 )
 
-SITE_URL = "http://sourceforge.net/projects/s-zipsfxbuilder/"
+SITE_URL = "https://github.com/superflq/7z-SFX-Builder"
 CHM_FILES = {"en": "7zSD_EN.chm", "cn": "7zSD_CN.chm"}
 
 
@@ -100,13 +100,11 @@ class MainWindow(QMainWindow):
         self.act_save = act("save", "tb_save", self.on_save, "Ctrl+S")
         self.act_saveas = act("saveas", "tb_saveas", self.on_save_as)
         self.act_close = act("close", "tb_close", self.on_close_file)
-        self.act_test = act("test", "tb_test", self.on_test)
-        self.act_test.setToolTip(TR("tb_test_tip"))
         self.act_preset = act("preset", "tb_preset", self.on_preset_manager)
         self.act_makesfx = act("sfx", "tb_makesfx", self.start_build, "Ctrl+B")
         self.act_opts = act("options", "tb_opts", self.on_options)
         self.actions_toolbar = [self.act_open, self.act_save, self.act_saveas,
-                                self.act_close, self.act_test, self.act_preset,
+                                self.act_close, self.act_preset,
                                 self.act_makesfx, self.act_opts]
 
     def _build_menus(self):
@@ -175,27 +173,21 @@ class MainWindow(QMainWindow):
     def _build_toolbar(self):
         self.toolbar = self.addToolBar("main")
         self.toolbar.setMovable(False)
+        # 图标下方显示文字（QToolButton.ToolButtonTextUnderIcon）
         for a in self.actions_toolbar:
             self.toolbar.addAction(a)
             if a is self.act_close:
                 self.toolbar.addSeparator()
+        for a in self.actions_toolbar:
+            w = self.toolbar.widgetForAction(a)
+            if w is not None:
+                w.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
 
     def _build_statusbar(self):
+        # 状态栏：显示当前打开的配置文件路径（原版状态栏亦展示当前文件/就绪信息）
         self.status_label = QLabel(TR("status_ready"))
         sb = QStatusBar()
         sb.addWidget(self.status_label, 1)
-        self.btn_reset_tab = QPushButton()
-        self.btn_reset_tab.setObjectName("iconBtn")
-        self.btn_reset_tab.setIcon(get_icon("reset", 16))
-        self.btn_reset_tab.setToolTip(TR("reset"))
-        self.btn_reset_tab.clicked.connect(self.on_reset_tab)
-        self.btn_copy_cfg = QPushButton()
-        self.btn_copy_cfg.setObjectName("iconBtn")
-        self.btn_copy_cfg.setIcon(get_icon("copy", 16))
-        self.btn_copy_cfg.setToolTip(TR("btn_copy"))
-        self.btn_copy_cfg.clicked.connect(self.on_copy_config)
-        sb.addPermanentWidget(self.btn_reset_tab)
-        sb.addPermanentWidget(self.btn_copy_cfg)
         self.setStatusBar(sb)
 
     def _build_central(self):
@@ -324,6 +316,25 @@ class MainWindow(QMainWindow):
         return True
 
     def open_file(self, path: str):
+        lower = path.lower()
+        # 7z/001 → 直接填入「7z 解压文件」；sfx → 填入「自解压模块」。
+        # 对齐原版 _FileLoad：仅填充对应字段，不改当前工程文件（cur_file），
+        # 避免 Ctrl+S 把配置文本写进二进制文件造成损坏。
+        if lower.endswith((".7z", ".001")):
+            self.tab_sfx.inp_arc.setText(path)
+            self.tab_sfx.chk_arc.setChecked(True)
+            self.tabwidget.setCurrentWidget(self.tab_sfx)
+            self._set_status(TR("msfx_arc_set", path))
+            return
+        if lower.endswith(".sfx"):
+            self.tab_sfx.inp_mod.setText(path)
+            self.tab_sfx.chk_mod.setChecked(True)
+            self.tabwidget.setCurrentWidget(self.tab_sfx)
+            self._set_status(TR("msfx_mod_set", path))
+            return
+        self._open_config(path)
+
+    def _open_config(self, path: str):
         if not self._confirm_if_dirty():
             return
         try:
@@ -393,7 +404,7 @@ class MainWindow(QMainWindow):
 
     def on_open(self):
         path, _ = QFileDialog.getOpenFileName(self, TR("mi_open"), "",
-                                              TR("filter_ini"))
+                                              TR("filter_open"))
         if path:
             self.open_file(path)
 
@@ -480,13 +491,13 @@ class MainWindow(QMainWindow):
     def dragEnterEvent(self, event: QDragEnterEvent):
         urls = event.mimeData().urls()
         if urls and any(u.toLocalFile().lower().endswith(
-                (".ini", ".txt", ".exe")) for u in urls):
+                (".ini", ".txt", ".exe", ".7z", ".001", ".sfx")) for u in urls):
             event.acceptProposedAction()
 
     def dropEvent(self, event: QDropEvent):
         for url in event.mimeData().urls():
             path = url.toLocalFile()
-            if path.lower().endswith((".ini", ".txt", ".exe")):
+            if path.lower().endswith((".ini", ".txt", ".exe", ".7z", ".001", ".sfx")):
                 self.open_file(path)
                 break
 
@@ -563,9 +574,6 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     # 菜单动作（T16）
     # ------------------------------------------------------------------
-    def on_test(self):
-        self.tab_dialogs.on_test()
-
     def on_preset_manager(self):
         dlg = PresetManagerDialog(self, self.settings, self.project)
         dlg.exec()
@@ -620,20 +628,6 @@ class MainWindow(QMainWindow):
 
     def on_about(self):
         AboutDialog(self).exec()
-
-    # ------------------------------------------------------------------
-    # 右下角小按钮（P0-2）
-    # ------------------------------------------------------------------
-    def on_reset_tab(self):
-        tab = self.tabwidget.currentWidget()
-        if hasattr(tab, "reset_defaults"):
-            tab.reset_defaults()  # changed 信号 → update_output + dirty 标记
-
-    def on_copy_config(self):
-        self.collect_all()
-        basic, _ = build_config(self.project)
-        QApplication.clipboard().setText(basic)
-        self._set_status(TR("btn_copy"))
 
     # ------------------------------------------------------------------
     # 关闭

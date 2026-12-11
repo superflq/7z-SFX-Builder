@@ -202,27 +202,3 @@ class SFXBuilder:
             raise MakeSFXError("no_7z")
         return path
 
-
-TEST_CMDS = {
-    1: " -sfxtest:D:B -sfxconfig:\"",   # 开始说明
-    2: " -sfxtest:D:P -sfxconfig:\"",   # 路径说明
-    3: " -sfxtest:D:E:300 -sfxconfig:\"",  # 解压说明
-    4: " -sfxtest:D:C -sfxconfig:\"",   # 取消说明
-    5: " -sfxtest:D:F -sfxconfig:\"",   # 结束说明
-    6: " -sfxtest:D:H -sfxconfig:\"",   # 帮助说明
-}
-
-
-def run_test(app_dir: str, config_text: str, d_index: int) -> int:
-    """用 TEST.SFX 测试对话框文本（对应原版 _Test）。返回测试进程 PID。"""
-    third_party = os.path.join(app_dir, "3rdParty")
-    test_sfx = os.path.join(third_party, "TEST.SFX")
-    if not os.path.isfile(test_sfx):
-        raise MakeSFXError("sfxmod_missing")
-    tmpdir = tempfile.mkdtemp(prefix="7zSFXBuilderTest_")
-    cfg = os.path.join(tmpdir, "test.txt")
-    with open(cfg, "w", encoding="utf-8-sig", newline="\r\n") as f:
-        f.write(config_text)
-    cmd = [test_sfx, TEST_CMDS[d_index] + cfg + '"']
-    proc = subprocess.Popen(cmd, cwd=tmpdir)
-    return proc.pid

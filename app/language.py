@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.1.0.2 (Python 版)",
+        "app_title": "7z SFX Builder v3.1.0.3 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -16,7 +16,7 @@ LANG = {
         "mi_preset_mgr": "预置管理器",
         # 工具栏
         "tb_open": "打开文件", "tb_save": "保存", "tb_saveas": "另存为", "tb_close": "关闭文件",
-        "tb_test": "测试", "tb_test_tip": "测试对话框文本（基于 1.7 版 TEST.SFX 测试模块；26.06 模块已移除 sfxtest 机制）", "tb_preset": "管理预置文件", "tb_makesfx": "生成自解压文件", "tb_opts": "程序选项",
+        "tb_preset": "管理预置文件", "tb_makesfx": "生成自解压文件", "tb_opts": "程序选项",
         # 标签页
         "tab_main": "主菜单", "tab_titletext": "标题\\文本", "tab_dialogs": "对话框",
         "tab_run": "运行", "tab_delete": "删除", "tab_shortcuts": "快捷方式",
@@ -39,7 +39,6 @@ LANG = {
         # 对话框页
         "dlg_begin": "开始说明", "dlg_xpath": "路径说明", "dlg_extract": "解压说明",
         "dlg_cancel": "取消说明", "dlg_finish": "结束说明", "dlg_help": "帮助说明",
-        "dlg_test": "测试",
         # 运行页
         "col_param": "参数", "col_prefix": "前缀", "col_file": "文件/文件夹路径",
         "col_command": "命令", "col_quote": "引号", "col_path": "路径", "col_source": "来源",
@@ -155,6 +154,8 @@ LANG = {
         "msfx_icon_do": "正在更换自解压文件图标...",
         "msfx_icon_ok": "自解压文件图标更换成功！",
         "msfx_icon_fail": "无法更换自解压文件图标！",
+        "msfx_arc_set": "已设为 7z 解压文件： {}",
+        "msfx_mod_set": "已设为自解压模块： {}",
         "msfx_ver_do": "正在更新版本信息...",
         "msfx_ver_ok": "版本信息更新成功！",
         "msfx_ver_fail": "无法更新版本信息！",
@@ -198,11 +199,11 @@ LANG = {
         "sfxopt_solid": "全部固实",
         # 其他
         "filter_cfg": "配置文件 (*.txt);;所有文件 (*.*)",
-        "filter_7z": "7z 压缩文件 (*.7z);;所有文件 (*.*)",
+        "filter_7z": "7z 压缩文件 (*.7z *.001);;所有文件 (*.*)",
         "filter_sfx": "自解压模块 (*.sfx);;所有文件 (*.*)",
         "filter_exe": "可执行文件 (*.exe);;所有文件 (*.*)",
         "filter_ico": "图标文件 (*.ico);;所有文件 (*.*)",
-        "filter_ini": "INI 文件 (*.ini);;所有文件 (*.*)",
+        "filter_open": "所有支持的格式 (*.txt *.exe *.7z *.001 *.sfx *.ini);;配置文件 (*.txt *.ini);;可执行文件 (*.exe);;7z 压缩文件 (*.7z *.001);;自解压模块 (*.sfx);;所有文件 (*.*)",
         "all_files": "所有文件 (*.*)",
         # 追加键（Py 版 UI）
         "lbl_miscflags": "其他标志：", "btn_copy": "复制到剪贴板",
@@ -250,7 +251,7 @@ LANG = {
         "msg_saved_ok": "已保存至： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.1.0.2 (Python Edition)",
+        "app_title": "7z SFX Builder v3.1.0.3 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
@@ -261,7 +262,7 @@ LANG = {
         "mi_upx": "UPX", "mi_about": "&About",
         "mi_preset_mgr": "Preset Manager",
         "tb_open": "Open File", "tb_save": "Save", "tb_saveas": "Save As", "tb_close": "Close File",
-        "tb_test": "Test", "tb_test_tip": "Test dialog texts (based on the 1.7 TEST.SFX test module; removed from 26.06 modules)", "tb_preset": "Manage Presets", "tb_makesfx": "Create SFX", "tb_opts": "Program Options",
+        "tb_preset": "Manage Presets", "tb_makesfx": "Create SFX", "tb_opts": "Program Options",
         "tab_main": "Main", "tab_titletext": "Title\\Text", "tab_dialogs": "Dialogs",
         "tab_run": "Run", "tab_delete": "Delete", "tab_shortcuts": "Shortcuts",
         "tab_env": "Environment", "tab_output": "Config Script", "tab_sfxfile": "SFX File",
@@ -280,7 +281,6 @@ LANG = {
         "lbl_pwdtext": "Password text", "lbl_xcancel": "Extract cancel button",
         "dlg_begin": "Begin prompt", "dlg_xpath": "Path text", "dlg_extract": "Extract text",
         "dlg_cancel": "Cancel prompt", "dlg_finish": "Finish message", "dlg_help": "Help text",
-        "dlg_test": "Test",
         "col_param": "Parameter", "col_prefix": "Prefix", "col_file": "File/Folder path",
         "col_command": "Command", "col_quote": "Quote", "col_path": "Path", "col_source": "Source",
         "col_target": "Target", "col_desc": "Description", "col_name": "Name", "col_workdir": "Working dir",
@@ -386,6 +386,8 @@ LANG = {
         "msfx_icon_do": "Updating SFX icon...",
         "msfx_icon_ok": "SFX icon updated successfully!",
         "msfx_icon_fail": "Failed to update SFX icon!",
+        "msfx_arc_set": "Set as 7z archive: {}",
+        "msfx_mod_set": "Set as SFX module: {}",
         "msfx_ver_do": "Updating version info...",
         "msfx_ver_ok": "Version info updated successfully!",
         "msfx_ver_fail": "Failed to update version info!",
@@ -423,11 +425,11 @@ LANG = {
         "sfxopt_dict": "Dictionary:", "sfxopt_block": "Block size:",
         "sfxopt_solid": "Solid",
         "filter_cfg": "Config files (*.txt);;All files (*.*)",
-        "filter_7z": "7z archives (*.7z);;All files (*.*)",
+        "filter_7z": "7z archives (*.7z *.001);;All files (*.*)",
         "filter_sfx": "SFX modules (*.sfx);;All files (*.*)",
         "filter_exe": "Executables (*.exe);;All files (*.*)",
         "filter_ico": "Icon files (*.ico);;All files (*.*)",
-        "filter_ini": "INI files (*.ini);;All files (*.*)",
+        "filter_open": "All supported formats (*.txt *.exe *.7z *.001 *.sfx *.ini);;Config files (*.txt *.ini);;Executables (*.exe);;7z archives (*.7z *.001);;SFX modules (*.sfx);;All files (*.*)",
         "all_files": "All files (*.*)",
         "lbl_miscflags": "Misc flags:", "btn_copy": "Copy to Clipboard",
         

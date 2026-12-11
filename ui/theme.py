@@ -93,6 +93,11 @@ QPushButton#iconBtn {{
     padding: 5px;
     min-width: 28px;
 }}
+QLabel#iconPreview {{
+    background: {SURFACE};
+    border: 1px dashed {BORDER};
+    border-radius: 6px;
+}}
 QToolButton {{
     background: transparent;
     border: none;

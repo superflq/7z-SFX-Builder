@@ -103,7 +103,7 @@ class OptionsDialog(QDialog):
         """另存 Settings.ini 副本。"""
         path, _ = QFileDialog.getSaveFileName(self, TR("opts_export_ini"),
                                               os.path.join(os.getcwd(), "Settings.ini"),
-                                              TR("filter_ini"))
+                                              TR("filter_cfg"))
         if not path:
             return
         try:

@@ -22,7 +22,6 @@ from app.config_builder import (
     DeleteEntry, EnvEntry, RunEntry, ShortcutEntry, SFXProject, build_config,
 )
 from app.language import TR
-from app.sfx_maker import MakeSFXError, run_test
 from ui.icons import get_icon
 from ui.theme import TEXT_SUB
 from ui.widgets import ListButtons, PathInput, VarInsertButton, card
@@ -278,15 +277,6 @@ class TabDialogs(BaseTab):
         self.list.currentRowChanged.connect(self.on_switch)
         left = QVBoxLayout()
         left.addWidget(self.list, 1)
-        sep = QFrame()
-        sep.setFrameShape(QFrame.HLine)
-        sep.setFrameShadow(QFrame.Sunken)
-        left.addWidget(sep)
-        btn_test = QPushButton(TR("dlg_test"))
-        btn_test.setObjectName("primary")
-        btn_test.setIcon(get_icon("play", 16))
-        btn_test.clicked.connect(self.on_test)
-        left.addWidget(btn_test)
         root.addLayout(left)
         right = QVBoxLayout()
         self.edit = QPlainTextEdit()
@@ -309,19 +299,6 @@ class TabDialogs(BaseTab):
         self.edit.blockSignals(True)
         self.edit.setPlainText(self._texts.get(DIALOG_FIELDS[row][0], ""))
         self.edit.blockSignals(False)
-
-    def on_test(self):
-        """用 TEST.SFX 实测当前分类对话框。"""
-        if self.window_ref is None:
-            return
-        self.collect(self.window_ref.project)
-        basic, _ = build_config(self.window_ref.project)
-        try:
-            run_test(self.window_ref.app_dir, basic, self._cur + 1)
-        except MakeSFXError as exc:
-            self.window_ref.show_error(exc.message)
-        except OSError as exc:
-            QMessageBox.warning(self, TR("error"), str(exc))
 
     def collect(self, p: SFXProject) -> None:
         # 编辑区当前文本已实时暂存，全量写回
@@ -578,13 +555,14 @@ class TabSfxFile(BaseTab):
     """自解压文件页。
 
     布局（对齐原版 v2.5.0.5 并重述功能说明）：
-    - 配置文件：勾选后使用所选配置文件替代当前配置脚本；选择文件即重置「配置脚本」页签
     - 自解压文件组（顺序）：
       ① 自解压文件输出路径（运行测试 / 打开主路径 / 浏览——可改输出目录与文件名）
       ② 7z 解压文件（压缩文件的修改 / 打开主路径 / 浏览替换）
       ③ 自解压模块（sfx 信息展示 / 打开主路径 / 浏览替换）
       ④ 自解压文件图标（打开主路径 / 浏览替换；实时预览当前图标）
-    - 待打包文件 / 三个动作按钮 / 固定的当前配置脚本行
+    - 三个动作按钮 / 固定的当前配置脚本行
+    注：待打包文件清单由「压缩文件的修改」对话框管理（对齐原版 _GUI_ArcInfo，
+    主界面不设清单）。底部「当前配置脚本」行兼作外部配置文件入口。
     排版规约：每个条目为「标题+勾选框同行 / 说明 / 输入行」三段结构，全部放进
     QScrollArea——窗口高度不足时不挤压输入框，而是出现滚动条。
     """
@@ -681,32 +659,14 @@ class TabSfxFile(BaseTab):
         icon_row.addWidget(btn_icon_open)
         icon_row.addWidget(btn_icon_browse)
         self.icon_preview = QLabel()
-        self.icon_preview.setFixedSize(32, 32)
+        self.icon_preview.setFixedSize(40, 40)
         self.icon_preview.setAlignment(Qt.AlignCenter)
         self.icon_preview.setObjectName("iconPreview")
         icon_row.addWidget(self.icon_preview)
         form.addLayout(icon_row)
         self.inp_icon.textChanged.connect(self._update_icon_preview)
-        col.addWidget(grp)
-
-        # ---------- 待打包文件 ----------
-        grp_files = QGroupBox(TR("grp_files_to_archive"))
-        gf_lay = QVBoxLayout(grp_files)
-        gf_lay.setContentsMargins(12, 6, 12, 10)
-        self.list_files = QListWidget()
-        self.list_files.setSelectionMode(QAbstractItemView.ExtendedSelection)
-        gf_lay.addWidget(self.list_files, 1)
-        file_btn_row = QHBoxLayout()
-        for key, slot in (("btn_add_files", self.on_add_files),
-                          ("btn_add_folder", self.on_add_folder),
-                          ("btn_remove", self.on_remove_files),
-                          ("btn_clear", self.on_clear_files)):
-            btn = QPushButton(TR(key))
-            btn.clicked.connect(slot)
-            file_btn_row.addWidget(btn)
-        file_btn_row.addStretch(1)
-        gf_lay.addLayout(file_btn_row)
-        col.addWidget(grp_files, 1)
+        form.addSpacing(4)
+        col.addWidget(grp, 1)
 
         # ---------- 动作按钮 + 当前配置脚本（不随滚动，固定在底部） ----------
         fixed = QVBoxLayout()
@@ -849,7 +809,7 @@ class TabSfxFile(BaseTab):
         """底部「浏览替换」：选择其他配置文件并重置「配置脚本」。"""
         path, _ = QFileDialog.getOpenFileName(self, TR("btn_replace"),
                                               self.inp_cfgscript.text(),
-                                              TR("filter_ini"))
+                                              TR("filter_cfg"))
         if path:
             self.inp_cfgscript.setText(os.path.normpath(path))
             self.ext_cfg_changed.emit(os.path.normpath(path))
@@ -878,7 +838,7 @@ class TabSfxFile(BaseTab):
         path = path.strip()
         if path and os.path.isfile(path):
             self.icon_preview.setPixmap(
-                QIcon(path).pixmap(32, 32))
+                QIcon(path).pixmap(36, 36))
         else:
             self.icon_preview.clear()
 
@@ -938,36 +898,6 @@ class TabSfxFile(BaseTab):
             p.include_version = not dlg.data.is_empty()
             self.changed.emit()
 
-    def _add_paths(self, paths):
-        existing = {self.list_files.item(i).text()
-                    for i in range(self.list_files.count())}
-        added = False
-        for path in paths:
-            if path and path not in existing:
-                self.list_files.addItem(path)
-                existing.add(path)
-                added = True
-        if added:
-            self.changed.emit()
-
-    def on_add_files(self):
-        paths, _ = QFileDialog.getOpenFileNames(
-            self, TR("btn_add_files"), "", TR("all_files"))
-        self._add_paths(paths)
-
-    def on_add_folder(self):
-        path = QFileDialog.getExistingDirectory(self, TR("btn_add_folder"), "")
-        self._add_paths([path])
-
-    def on_remove_files(self):
-        for item in self.list_files.selectedItems():
-            self.list_files.takeItem(self.list_files.row(item))
-        self.changed.emit()
-
-    def on_clear_files(self):
-        self.list_files.clear()
-        self.changed.emit()
-
     # ------------------------------------------------------------------
     # 数据同步
     # ------------------------------------------------------------------
@@ -990,8 +920,6 @@ class TabSfxFile(BaseTab):
         p.name_checked = self.chk_name.isChecked()
         p.sfx_icon = self.inp_icon.text()
         p.icon_checked = self.chk_icon.isChecked()
-        p.files_to_archive = [self.list_files.item(i).text()
-                              for i in range(self.list_files.count())]
 
     def apply(self, p: SFXProject) -> None:
         self._suppress_ext = True  # 回填触发的 textChanged 不应触发配置重置
@@ -1005,7 +933,5 @@ class TabSfxFile(BaseTab):
             self.chk_name.setChecked(p.name_checked)
             self.inp_icon.setText(p.sfx_icon)
             self.chk_icon.setChecked(p.icon_checked)
-            self.list_files.clear()
-            self.list_files.addItems(p.files_to_archive)
         finally:
             self._suppress_ext = False

@@ -301,11 +301,7 @@ class TestExceptionPaths(unittest.TestCase):
             build(p7, app_dir=os.path.join(tmp, "app2"))
         self.assertEqual(cm.exception.message, "arc_fail")
 
-        # run_test 的 sfxmod_missing（TEST.SFX 缺失）
-        from app.sfx_maker import run_test
-        with self.assertRaises(MakeSFXError) as cm:
-            run_test(empty_dir, ';!@Install@!UTF-8!\n;!@InstallEnd@!', 1)
-        self.assertEqual(cm.exception.message, "sfxmod_missing")
+        
 
 
 class TestBoundaryValues(unittest.TestCase):
