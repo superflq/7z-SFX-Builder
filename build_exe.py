@@ -1,18 +1,24 @@
 # -*- coding: utf-8 -*-
-"""用 PyInstaller 构建可发布 exe，并组装绿色发布目录。
+"""用 PyInstaller 构建可发布 exe（onefile），并组装绿色发布目录。
 
-产物布局（dist/7z SFX Builder/，即 zip 解压后的顶层目录）：
+产物布局（dist/，即 zip 解压后的顶层目录）：
     7z SFX Builder/
-        7z SFX Builder.exe
+        7z SFX Builder.exe    ← onefile 单文件，图标内嵌于 PE 资源
         Settings.ini          ← 由 Settings.ensure_default() 生成的干净示例配置
         3rdParty/             ← 7z.exe / Modules / UPX / TEST.SFX / CHM
-        Icon/                 ← 程序图标
-        _internal/            ← PyInstaller 运行库与 Qt 插件（必需，勿删）
+
+对比旧 onedir 布局的瘦身点：
+- 无 _internal/：PyInstaller --onefile 把运行库打进 exe；
+- 无 Icon/：窗口图标直接读 exe 内嵌资源（main.py frozen 分支）；
+- 排除不用的 Python 库（tkinter / PyQt5 / PyQt6 / numpy 系等）；
+- 规避 Qt 冗余依赖（QtQuick/Qml/Pdf/Network/OpenGL 软渲染 opengl32sw 等，
+  本程序只用 QtCore/QtGui/QtWidgets/QtSvg）。
 
 运行：python build_exe.py
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import shutil
@@ -28,8 +34,27 @@ if sys.stderr is not None and hasattr(sys.stderr, "reconfigure"):
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APP_NAME = "7z SFX Builder"
 DIST_DIR = os.path.join(ROOT, "dist")
-RELEASE_DIR = os.path.join(DIST_DIR, APP_NAME)  # onedir 输出目录即最终发布目录
+RELEASE_DIR = os.path.join(DIST_DIR, APP_NAME)  # 最终发布目录
 ENTRY = os.path.join(ROOT, "main.py")
+
+# 不用的 Python 库（应用只用 PySide6 四个模块 + 纯标准库）
+EXCLUDE_MODULES = [
+    "tkinter", "PyQt5", "PyQt6", "PySide2",
+    "PySide6.QtNetwork", "PySide6.QtQml", "PySide6.QtQuick",
+    "PySide6.QtQuickWidgets", "PySide6.QtPdf", "PySide6.QtPdfWidgets",
+    "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets",
+    "numpy", "scipy", "pandas", "matplotlib", "PIL", "cv2",
+]
+
+# PySide6 包内与运行无关的 Qt 二进制：打包期间临时隐藏（不存在即不会被收集），
+# 构建结束无论成败都在 finally 中恢复。opengl32sw.dll 一个就占 20MB。
+QT_HIDE_PREFIXES = (
+    "opengl32sw",
+    "Qt6Network", "Qt6OpenGL", "Qt6Pdf", "Qt6Qml", "Qt6Quick",
+    "Qt6VirtualKeyboard", "Qt6QuickWidgets", "Qt6PdfWidgets",
+    "QtNetwork.pyd", "QtQml.pyd", "QtQuick.pyd", "QtPdf.pyd",
+    "QtOpenGL.pyd", "QtOpenGLWidgets.pyd", "QtPdfWidgets.pyd",
+)
 
 
 def _remove(path: str) -> None:
@@ -38,6 +63,47 @@ def _remove(path: str) -> None:
         shutil.rmtree(path)
     elif os.path.exists(path):
         os.remove(path)
+
+
+def _pyside6_dir() -> str | None:
+    """返回 PySide6 包目录；未安装时返回 None。"""
+    try:
+        import PySide6  # noqa: PLC0415 - 仅打包期需要
+    except ImportError:
+        return None
+    return os.path.dirname(PySide6.__file__)
+
+
+@contextlib.contextmanager
+def _hide_unused_qt_binaries():
+    """打包期间把 PySide6 内未使用的 Qt DLL/pyd 临时改名，构建后恢复。
+
+    PyInstaller 只收集真实存在的文件，隐藏即等于排除；比事后剪裁 onefile
+    归档可靠。恢复失败会打印告警，不中断（最坏情况是包目录留下 .bak 文件）。
+    """
+    renamed: list[tuple[str, str]] = []
+    base = _pyside6_dir()
+    if base:
+        for name in os.listdir(base):
+            if name.startswith(QT_HIDE_PREFIXES):
+                src = os.path.join(base, name)
+                dst = src + ".pyi_hidden"
+                with contextlib.suppress(OSError):
+                    os.rename(src, dst)
+                    renamed.append((src, dst))
+    if renamed:
+        print(f"[瘦身] 临时隐藏 {len(renamed)} 个未使用的 Qt 二进制（含 opengl32sw/Quick/Qml/Pdf/Network）")
+    try:
+        yield
+    finally:
+        restored = 0
+        for src, dst in renamed:
+            if os.path.exists(src) and not os.path.exists(dst):
+                continue  # PyInstaller 未复制回来，直接从隐藏名恢复
+            with contextlib.suppress(OSError):
+                os.rename(dst, src)
+                restored += 1
+        print(f"[瘦身] 已恢复 {restored}/{len(renamed)} 个被隐藏的 Qt 二进制")
 
 
 def _copy_resource(name: str) -> None:
@@ -81,13 +147,14 @@ def main() -> int:
         print("[错误] 未安装 PyInstaller，请先执行：pip install pyinstaller")
         return 1
 
-    # 清理旧产物，保证可重复打包
+    # 清理旧产物（onefile 的 exe 输出与旧 onedir 目录都要清），保证可重复打包
     _remove(RELEASE_DIR)
+    _remove(os.path.join(DIST_DIR, f"{APP_NAME}.exe"))
 
     args = [
         ENTRY,
         "--name", APP_NAME,
-        "--onedir",
+        "--onefile",
         "--noconsole",
         "--icon", os.path.join(ROOT, "Icon", "icon.ico"),
         "--distpath", DIST_DIR,
@@ -96,19 +163,27 @@ def main() -> int:
         "--clean",
         "--noconfirm",
     ]
+    for mod in EXCLUDE_MODULES:
+        args += ["--exclude-module", mod]
     print("[打包] PyInstaller 参数：", " ".join(args))
-    pyinstaller_run(args)
+    with _hide_unused_qt_binaries():
+        pyinstaller_run(args)
 
-    exe = os.path.join(RELEASE_DIR, f"{APP_NAME}.exe")
-    if not os.path.isfile(exe):
-        print(f"[错误] PyInstaller 未产出 exe：{exe}")
+    src_exe = os.path.join(DIST_DIR, f"{APP_NAME}.exe")
+    if not os.path.isfile(src_exe):
+        print(f"[错误] PyInstaller 未产出 exe：{src_exe}")
         return 1
+
+    # 组装发布目录：onefile exe 移入与 3rdParty/Settings.ini 同级
+    os.makedirs(RELEASE_DIR, exist_ok=True)
+    exe = os.path.join(RELEASE_DIR, f"{APP_NAME}.exe")
+    shutil.move(src_exe, exe)
 
     _write_default_ini()
     _copy_resource("3rdParty")
-    _copy_resource("Icon")
 
-    print(f"[完成] exe：{exe}")
+    size_mb = os.path.getsize(exe) / (1024 * 1024)
+    print(f"[完成] exe：{exe}（{size_mb:.1f} MB）")
     print(f"[完成] 发布目录：{RELEASE_DIR}")
     return 0
 

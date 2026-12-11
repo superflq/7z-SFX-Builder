@@ -67,10 +67,10 @@ zip 解压后顶层为 `7z SFX Builder/`，内含：
 7z SFX Builder/
 ├── 7z SFX Builder.exe   ← 主程序
 ├── Settings.ini          ← 干净示例配置（Lang=Chinese、7z 路径留空、无绝对盘符、空 MRU/预置）
-├── 3rdParty/             ← 7z.exe / Modules（10 个 SFX）/ UPX / TEST.SFX / CHM
-├── Icon/                 ← 换图标功能所需图标
-└── _internal/            ← PyInstaller 运行库与 Qt 插件，请勿删除
+└── 3rdParty/             ← 7z.exe / Modules（10 个 SFX）/ UPX / TEST.SFX / CHM
 ```
+
+主程序为 onefile 单文件 exe：窗口图标内嵌于 exe 资源，运行库已打进 exe，无需 `Icon/`、`_internal/` 目录。
 
 无需另行安装 7-Zip 或 UPX。包内 `Settings.ini` 是干净示例配置；若手动删除，程序会在 exe 同级自动重建一份（已有配置绝不覆盖）。界面语言可在设置菜单或「程序选项 → 界面语言」中切换，默认中文、重启后生效。
 
@@ -83,7 +83,7 @@ pip install PySide6 pyinstaller
 python build_exe.py
 ```
 
-产物位于 `dist/7z SFX Builder/`，内含 `7z SFX Builder.exe` 及同级的 `Settings.ini`、`3rdParty\`、`Icon\`、`_internal\`，结构与 Releases 中的 zip 完全一致。脚本内部使用 PyInstaller `--onedir --noconsole` 打包，并自动把仓库内入库的第三方资源复制到发布目录。
+产物位于 `dist/7z SFX Builder/`，内含 `7z SFX Builder.exe` 及同级的 `Settings.ini`、`3rdParty\`，结构与 Releases 中的 zip 完全一致。脚本内部使用 PyInstaller `--onefile --noconsole` 打包（图标内嵌 exe 资源、窗口图标直接读 exe），排除 tkinter/PyQt 等无关库并规避 Qt 冗余依赖（QtQuick/Qml/Pdf/Network/软件渲染 opengl32sw），再自动把仓库内入库的第三方资源复制到发布目录。onefile 模式下每次启动需短暂解压到临时目录，启动稍慢属正常现象。
 
 CI 会在 `windows-latest` 上自动完成「测试 → 打包 → 压缩 zip → 上传 Artifact」，推送 `v*` 标签时还会把 zip 作为 Release 附件发布。详见 [docs/GITHUB_SETUP.md](docs/GITHUB_SETUP.md)。
 

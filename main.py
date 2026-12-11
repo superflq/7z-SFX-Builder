@@ -41,7 +41,12 @@ from ui.theme import QSS
 
 def main() -> None:
     app = QApplication(sys.argv)
-    app.setWindowIcon(QIcon(os.path.join(APP_DIR, "Icon", "icon.ico")))
+    # 窗口图标内置化：frozen 模式直接从 exe 自身读取（--icon 已嵌入 PE 资源），
+    # 发布包无需携带 Icon/ 目录；源码模式回退到仓库 Icon/icon.ico。
+    if getattr(sys, "frozen", False):
+        app.setWindowIcon(QIcon(sys.executable))
+    else:
+        app.setWindowIcon(QIcon(os.path.join(APP_DIR, "Icon", "icon.ico")))
     app.setStyle("Fusion")
     settings = Settings(os.path.join(APP_DIR, "Settings.ini"))
     # 便携化：仅 frozen 模式在 exe 同级生成默认 ini；源码模式绝不创建上级目录配置

@@ -46,7 +46,7 @@
 - 每次构建：在 Actions 对应运行的 Artifacts 区域下载 `7zSFXBuilder-win64`。
 - 打标签：在 Releases 页面下载对应版本的 zip 附件。
 
-zip 解压后顶层为 `7z SFX Builder/`，内含 `7z SFX Builder.exe`、`Settings.ini`（由 `Settings.ensure_default()` 生成的干净示例，无绝对盘符、默认中文）、`3rdParty/`、`Icon/` 与 `_internal/`（PyInstaller 运行库与 Qt 插件，必需）。解压后双击 exe 即可运行，无需另行安装 7-Zip / UPX。示例 ini 不读用户目录或注册表；用户删除后程序会在 exe 同级自动重建，已有配置不会被覆盖。
+zip 解压后顶层为 `7z SFX Builder/`，内含 `7z SFX Builder.exe`（onefile 单文件，图标内嵌 PE 资源）、`Settings.ini`（由 `Settings.ensure_default()` 生成的干净示例，无绝对盘符、默认中文）与 `3rdParty/`。解压后双击 exe 即可运行，无需另行安装 7-Zip / UPX。示例 ini 不读用户目录或注册表；用户删除后程序会在 exe 同级自动重建，已有配置不会被覆盖。
 
 ## 4. 本地复现打包
 
