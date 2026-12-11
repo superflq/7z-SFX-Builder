@@ -47,6 +47,7 @@ class MainWindow(QMainWindow):
         self._build_toolbar()
         self._build_statusbar()
         self._build_central()
+        self._fit_window_size()
         self.setAcceptDrops(True)
         self._update_title()
         self.rebuild_mru_menu()
@@ -170,12 +171,12 @@ class MainWindow(QMainWindow):
         m_help.addAction(act_about)
 
     def _build_toolbar(self):
-        tb = self.addToolBar("main")
-        tb.setMovable(False)
+        self.toolbar = self.addToolBar("main")
+        self.toolbar.setMovable(False)
         for a in self.actions_toolbar:
-            tb.addAction(a)
+            self.toolbar.addAction(a)
             if a is self.act_close:
-                tb.addSeparator()
+                self.toolbar.addSeparator()
 
     def _build_statusbar(self):
         self.status_label = QLabel(TR("status_ready"))
@@ -203,6 +204,30 @@ class MainWindow(QMainWindow):
                 "tab_sfxfile")):
             self.tabwidget.addTab(tab, TR(key))
         self.setCentralWidget(self.tabwidget)
+
+    def _fit_window_size(self):
+        """按所有页签内容与窗口框架计算最小/初始尺寸，保证任何页签都不被裁切。
+
+        宽度取最宽页签的 sizeHint（主界面表单），高度取最高页签（SFX 文件页），
+        再加上菜单栏/工具栏/标签栏/状态栏与边框。不硬编码像素，跟随字体与 DPI。
+        """
+        hint_w = max(t.sizeHint().width() for t in self.tabs_widgets)
+        hint_h = max(t.sizeHint().height() for t in self.tabs_widgets)
+        tw = self.tabwidget
+        chrome_w = 16  # 页面左右边框 + 余量（平台字体差异、DPI 取整）
+        chrome_h = (
+            8                                   # 页面上下边框
+            + tw.tabBar().sizeHint().height()   # 标签栏
+            + self.menuBar().sizeHint().height()
+            + self.toolbar.sizeHint().height()
+            + self.statusBar().sizeHint().height()
+            + 16                                # 余量
+        )
+        min_w, min_h = hint_w + chrome_w, hint_h + chrome_h
+        self.setMinimumSize(min_w, min_h)
+        # 初始即用最小适配尺寸；屏幕不足时收缩到可用区域
+        avail = self.screen().availableGeometry()
+        self.resize(min(min_w, avail.width() - 40), min(min_h, avail.height() - 80))
 
     # ------------------------------------------------------------------
     # 数据同步（§3.2）
