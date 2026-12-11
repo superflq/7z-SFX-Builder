@@ -17,7 +17,7 @@
 ## 与原版的关系
 
 - 原版项目：SFX Builder（<https://sourceforge.net/projects/s-zipsfxbuilder/>），原作者 Igor Rock，版本 2.1。
-- AutoIt3 中文化修改版：<https://github.com/superfluq/7zSFX>（v2.5.0.5）——本仓库第一版的功能对齐基准；**该中文化修改版已废弃、不再维护**。
+- AutoIt3 中文化修改版（v2.5.0.5）：源码归档发布于本仓库 [Release v2.5.0.5](https://github.com/superflq/7z-SFX-Builder/releases/tag/v2.5.0.5)——本仓库第一版的功能对齐基准；该中文化修改版已废弃、不再维护。
 - 本项目是其 Python 3.12 + PySide6 延续实现，自 v3.0.0.0 起采用 Python 版独立版本编号。
 - 第一版严格保持信息架构与操作习惯：9 个标签页的名称/顺序、菜单结构、字段语义与原版一致，老用户可以零学习成本迁移。
 - 兼容性承诺：配置文件往返、原版 `Settings.ini`（节名/键名/编码）、MRU、预置、GUIFlags 档案、第三方工具路径解析均与原版对齐。
@@ -193,7 +193,7 @@ SetEnvironment="APPHOME={app}"
 
 ## 致谢与许可
 
-- 原版作者 **Igor Rock**（SourceForge 项目 <https://sourceforge.net/projects/s-zipsfxbuilder/>，v2.1）；AutoIt3 中文化修改版 <https://github.com/superfluq/7zSFX>（v2.5.0.5）。
+- 原版作者 **Igor Rock**（SourceForge 项目 <https://sourceforge.net/projects/s-zipsfxbuilder/>，v2.1）；AutoIt3 中文化修改版源码归档见 [Release v2.5.0.5](https://github.com/superflq/7z-SFX-Builder/releases/tag/v2.5.0.5)。
 - **Oleg Scherbakov** 提供的修改版 7z SFX 模块（<https://github.com/OlegScherbakov/7zSFX>）。
 - **7-Zip**（Igor Pavlov）、**UPX** 等优秀开源工具。
 - PySide6 / Qt 社区提供的跨平台 GUI 框架。

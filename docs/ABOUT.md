@@ -34,7 +34,7 @@ Python 版：现代化重构（PySide6）
 ## 致谢
 
 - **Igor Rock**：原版工具作者（SourceForge 项目 <https://sourceforge.net/projects/s-zipsfxbuilder/>，v2.1）。
-- **中文化修改版作者**：AutoIt3 中文化修改版（<https://github.com/superfluq/7zSFX>，v2.5.0.5，已停止维护）。
+- **中文化修改版作者**：AutoIt3 中文化修改版（v2.5.0.5，已停止维护），[源码归档](https://github.com/superflq/7z-SFX-Builder/releases/tag/v2.5.0.5)。
 - **Oleg Scherbakov**：修改版 7z SFX 模块作者。原始 SFX 1.7.0 模块上游：<https://github.com/OlegScherbakov/7zSFX>；最新引用的 SFX 26.06 模块上游：<https://github.com/superflq/7zSFX>。
 - **Igor Pavlov**：7-Zip 压缩工具与 7z 格式。
 - **UPX 团队**：可执行文件压缩工具。
@@ -43,7 +43,7 @@ Python 版：现代化重构（PySide6）
 ## 相关链接
 
 - 原版项目主页（v2.1）：<https://sourceforge.net/projects/s-zipsfxbuilder/>
-- AutoIt3 中文化修改版仓库（已废弃，v2.5.0.5）：<https://github.com/superfluq/7zSFX>
+- AutoIt3 中文化修改版源码归档（v2.5.0.5）：https://github.com/superflq/7z-SFX-Builder/releases/tag/v2.5.0.5
 - Oleg Scherbakov SFX 模块（原始 1.7.0 上游）：<https://github.com/OlegScherbakov/7zSFX>
 - SFX 模块 26.06（最新引用）上游：<https://github.com/superflq/7zSFX>
 - SFX Builder 项目主页：<http://sourceforge.net/projects/s-zipsfxbuilder/>
