@@ -280,6 +280,7 @@ class TabDialogs(BaseTab):
         root.addLayout(left)
         right = QVBoxLayout()
         self.edit = QPlainTextEdit()
+        self.edit.setPlaceholderText(TR("dialog_empty_hint", TR(DIALOG_FIELDS[0][1])))
         self.edit.textChanged.connect(self._on_text_changed)
         right.addWidget(self.edit, 1)
         root.addLayout(right, 1)
@@ -298,6 +299,7 @@ class TabDialogs(BaseTab):
         self._cur = row
         self.edit.blockSignals(True)
         self.edit.setPlainText(self._texts.get(DIALOG_FIELDS[row][0], ""))
+        self.edit.setPlaceholderText(TR("dialog_empty_hint", TR(DIALOG_FIELDS[row][1])))
         self.edit.blockSignals(False)
 
     def collect(self, p: SFXProject) -> None:
@@ -356,6 +358,9 @@ class ListTabBase(BaseTab):
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self.on_context_menu)
         root.addWidget(self.table, 1)
+        # 首次启动即渲染空状态引导（refresh_table 空表时插入提示行），
+        # 否则 4 个列表页在触发 apply_all() 前一直是 rowCount=0 的空白网格。
+        self.refresh_table()
         self.selection_state()
 
     # ---- 数据访问 ----
@@ -417,6 +422,17 @@ class ListTabBase(BaseTab):
 
     def refresh_table(self):
         lst = self.entries()
+        if not lst:
+            # 空状态：单列提示占据整行，引导用户点击「添加」
+            self.table.setRowCount(1)
+            hint = QTableWidgetItem(TR("list_empty_hint"))
+            hint.setFlags(Qt.NoItemFlags)  # 不可选，避免误触编辑/删除
+            hint.setTextAlignment(Qt.AlignCenter)
+            font = hint.font()
+            font.setItalic(True)
+            hint.setFont(font)
+            self.table.setItem(0, 0, hint)
+            return
         self.table.setRowCount(len(lst))
         for r, entry in enumerate(lst):
             for c, value in enumerate(self.make_item(entry)):
@@ -426,7 +442,8 @@ class ListTabBase(BaseTab):
                 self.table.setItem(r, c, item)
 
     def selection_state(self):
-        has = self.table.currentRow() >= 0
+        # 空状态提示行不可当作真实条目：必须同时有数据才启用编辑类按钮
+        has = self.table.currentRow() >= 0 and bool(self.entries())
         self.buttons.set_enabled("edit", has)
         self.buttons.set_enabled("delete", has)
         row = self.table.currentRow()
