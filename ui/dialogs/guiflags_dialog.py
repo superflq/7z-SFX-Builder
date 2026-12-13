@@ -61,7 +61,7 @@ class GuiFlagsDialog(QDialog):
         self.setWindowTitle(TR("gm_title"))
         self.settings = settings
         gm, _ = parse_gm(gui_flags)   # GUIFlags 数值位
-        _, mf = parse_gm(misc_flags)   # MiscFlags 数值位
+        mf = parse_gm("M" + misc_flags.strip().lstrip("M"))[1]   # MiscFlags 数值位
         self.gui_flags: str | None = None
         self.misc_flags: str | None = None
 

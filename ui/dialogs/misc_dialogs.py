@@ -85,6 +85,7 @@ class BuildProgressDialog(QDialog):
         lay = QVBoxLayout(self)
         self.bar = QProgressBar()
         self.bar.setRange(0, STEP_COUNT)
+        self.bar.setValue(0)
         lay.addWidget(self.bar)
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)

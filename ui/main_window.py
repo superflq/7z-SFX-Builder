@@ -512,7 +512,7 @@ class MainWindow(QMainWindow):
         from app.config_validator import validate_project, format_issues
         issues = validate_project(p, self.app_dir)
         if issues:
-            errors = [m for lv, _m in issues if lv == "error"]
+            errors = [_m for lv, _m in issues if lv == "error"]
             box = QMessageBox(self)
             box.setWindowTitle(TR("validate_title"))
             if errors:

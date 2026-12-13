@@ -153,11 +153,13 @@ class ArchiveEditDialog(QDialog):
             return
         try:
             if self.chk_replace.isChecked():
-                self._replace_archive(sevenzip, archive, items)
+                ok = self._replace_archive(sevenzip, archive, items)
             else:
-                self._update_archive(sevenzip, archive, items)
+                ok = self._update_archive(sevenzip, archive, items)
         except subprocess.CalledProcessError as exc:
             self._log(exc.output.decode("utf-8", "replace") if exc.output else str(exc))
+            return
+        if not ok:
             return
         self.project.archive = archive
         self.accept()
@@ -171,16 +173,17 @@ class ArchiveEditDialog(QDialog):
             raise subprocess.CalledProcessError(r.returncode, "7z", output=r.stdout)
         return out
 
-    def _update_archive(self, sevenzip, archive, items):
+    def _update_archive(self, sevenzip, archive, items) -> bool:
         if not items:
             self._log(TR("arcedit_no_items"))
-            return
+            return False
         self._run_7z(sevenzip, ["a", archive] + items)
+        return True
 
-    def _replace_archive(self, sevenzip, archive, items):
+    def _replace_archive(self, sevenzip, archive, items) -> bool:
         if not items:
             self._log(TR("arcedit_no_items"))
-            return
+            return False
         tmpdir = tempfile.mkdtemp(prefix="7zSFB_arc_")
         new_arc = os.path.join(tmpdir, "rebuild.7z")
         lst = os.path.join(tmpdir, "list.lst")
@@ -193,3 +196,4 @@ class ArchiveEditDialog(QDialog):
         finally:
             import shutil
             shutil.rmtree(tmpdir, ignore_errors=True)
+        return True
