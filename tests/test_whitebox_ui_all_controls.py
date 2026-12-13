@@ -1314,14 +1314,36 @@ class TestTabOutputAndSfxFile:
     def test_sfx_tool_buttons_inventory(self, window):
         tab = window.tab_sfx
         tbs = tab.findChildren(QToolButton)
-        assert len(tbs) == 13
+        assert len(tbs) == 11
         assert [b.toolTip() for b in tbs] == [
             TR("btn_run_test"), TR("btn_open_mainpath"), TR("browse"),
             TR("btn_edit_archive"), TR("btn_open_mainpath"), TR("browse"),
             TR("sfxinfo_title"), TR("btn_open_mainpath"), TR("browse"),
             TR("btn_open_mainpath"), TR("btn_replace"),
-            TR("btn_open_mainpath"), TR("btn_replace"),
         ]
+
+    def test_sfx_cfgscript_row_in_statusbar_and_graying(self, window):
+        # 「当前配置脚本」行已迁入状态栏：控件不再属于页签子树，窗口内全局可见
+        # 注意：QMainWindow.setStatusBar 内部会先懒创建一个空壳状态栏再装正式的，
+        # findChild 会命中空壳，必须用 statusBar() 取权威实例。
+        sb = window.statusBar()
+        for w in (window.tab_sfx.inp_cfgscript, window.tab_sfx.btn_cs_open,
+                  window.tab_sfx.btn_cs_swap):
+            assert w.window() is window
+            assert sb.isAncestorOf(w)
+        # 默认未打开 exe：整行灰化；标记打开后可用；关闭文件后重新灰化
+        assert window._exe_loaded is False
+        assert all(not w.isEnabled() for w in (
+            window.tab_sfx.inp_cfgscript, window.tab_sfx.btn_cs_open,
+            window.tab_sfx.btn_cs_swap))
+        window._exe_loaded = True
+        window._update_cfg_row()
+        assert all(w.isEnabled() for w in (
+            window.tab_sfx.inp_cfgscript, window.tab_sfx.btn_cs_open,
+            window.tab_sfx.btn_cs_swap))
+        window.on_close_file()
+        assert window._exe_loaded is False
+        assert not window.tab_sfx.inp_cfgscript.isEnabled()
 
     def test_sfx_run_test_existing_and_missing(self, window, monkeypatch):
         boxes = Boxes(monkeypatch)
@@ -1340,9 +1362,11 @@ class TestTabOutputAndSfxFile:
         f.write_text("x", encoding="utf-8")
         for edit in (tab.inp_name, tab.inp_arc, tab.inp_mod, tab.inp_icon, tab.inp_cfgscript):
             edit.setText(str(f))
+        tab.set_cfg_widgets(True)   # 状态栏行默认灰化，先解除
         tabs = tab.findChildren(QToolButton)
-        for idx in (1, 4, 7, 9, 11):
+        for idx in (1, 4, 7, 9):
             tabs[idx].click()
+        tab.btn_cs_open.click()
         assert boxes.startfiles == [str(tmp_path)] * 5
 
     def test_sfx_three_browse_buttons(self, window, monkeypatch, tmp_path):
@@ -1464,8 +1488,8 @@ class TestTabOutputAndSfxFile:
         tab.ext_cfg_changed.connect(lambda p: seen.append(p))
         monkeypatch.setattr(QFileDialog, "getOpenFileName",
                             lambda *a, **k: (os.path.normpath(cfg), ""))
-        tabs = tab.findChildren(QToolButton)
-        tabs[12].click()
+        tab.set_cfg_widgets(True)   # 状态栏行默认灰化，先解除
+        tab.btn_cs_swap.click()
         assert tab.inp_cfgscript.text() == os.path.normpath(cfg)
         assert seen == [os.path.normpath(cfg)]
         tab.inp_cfgscript.setText("")

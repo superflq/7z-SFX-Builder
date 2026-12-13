@@ -710,25 +710,22 @@ class TabSfxFile(BaseTab):
         btn_row.addWidget(btn_make)
         fixed.addLayout(btn_row)
 
-        fixed.addWidget(self._desc_label("desc_cfgscript", indent=0))
-        bottom = QHBoxLayout()
-        lbl_cs = QLabel(TR("lbl_cfgscript"))
-        lbl_cs.setAlignment(Qt.AlignLeading | Qt.AlignVCenter)
-        bottom.addWidget(lbl_cs)
-        # 「当前配置脚本」行兼作外部配置文件入口（原顶部「配置文件」块已合并至此）：
-        # 有值 = 构建时使用该配置文件替代当前配置；清空 = 回到内置配置脚本。
+        # 「当前配置脚本」行已迁入主窗口状态栏（全局可见，见 main_window._build_statusbar）；
+        # 此处仅创建控件并保留引用，未打开 SFX exe 时由主窗口统一灰化。
+        # 行为不变：有值 = 构建时使用该配置文件替代当前配置；清空 = 回到内置配置脚本。
         self.inp_cfgscript = QLineEdit()
+        self.inp_cfgscript.setToolTip(TR("desc_cfgscript"))
+        self.inp_cfgscript.setMinimumWidth(220)
         self._hook(self.inp_cfgscript.textChanged)
         self.inp_cfgscript.textChanged.connect(self._on_ext_cfg_changed)
-        bottom.addWidget(self.inp_cfgscript, 1)
-        btn_cs_open = self._tool_btn("folder_open", "btn_open_mainpath")
-        btn_cs_open.clicked.connect(
+        self.btn_cs_open = self._tool_btn("folder_open", "btn_open_mainpath")
+        self.btn_cs_open.setParent(self)   # 迁入状态栏前暂挂本页，避免成为顶层窗口
+        self.btn_cs_open.clicked.connect(
             lambda: self._open_dir_of(self.inp_cfgscript.text()))
-        btn_cs_swap = self._tool_btn("swap", "btn_replace")
-        btn_cs_swap.clicked.connect(self.on_replace_cfgscript)
-        bottom.addWidget(btn_cs_open)
-        bottom.addWidget(btn_cs_swap)
-        fixed.addLayout(bottom)
+        self.btn_cs_swap = self._tool_btn("swap", "btn_replace")
+        self.btn_cs_swap.setParent(self)
+        self.btn_cs_swap.clicked.connect(self.on_replace_cfgscript)
+        self.set_cfg_widgets(False)
         root.addLayout(fixed)
 
     # ------------------------------------------------------------------
@@ -918,6 +915,11 @@ class TabSfxFile(BaseTab):
     # ------------------------------------------------------------------
     # 数据同步
     # ------------------------------------------------------------------
+    def set_cfg_widgets(self, enabled: bool):
+        """状态栏「当前配置脚本」行的灰化开关（未打开 SFX exe 时禁用）。"""
+        for w in (self.inp_cfgscript, self.btn_cs_open, self.btn_cs_swap):
+            w.setEnabled(enabled)
+
     def set_config_source(self, path: str):
         """主窗口在拆解 SFX 后设置底部固定行显示的配置脚本路径。"""
         self.inp_cfgscript.setText(path)

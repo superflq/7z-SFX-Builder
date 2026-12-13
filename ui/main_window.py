@@ -7,7 +7,7 @@ import webbrowser
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import (
-    QFileDialog, QLabel, QMainWindow, QMenu, QMessageBox,
+    QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMenu, QMessageBox,
     QStatusBar, QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -38,6 +38,7 @@ class MainWindow(QMainWindow):
         self.cur_file = ""
         self.dirty = False
         self._loading = False
+        self._exe_loaded = False   # 当前是否已打开 SFX exe（控制状态栏配置脚本行灰化）
         self._apply_startup_defaults()
 
         self.tabs_widgets = []
@@ -184,10 +185,21 @@ class MainWindow(QMainWindow):
                 w.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
 
     def _build_statusbar(self):
-        # 状态栏：显示当前打开的配置文件路径（原版状态栏亦展示当前文件/就绪信息）
+        # 状态栏：左侧状态文本；右侧全局「当前配置脚本」行（原在 SFX 页底部，
+        # 迁入状态栏后所有页签均可见；未打开 SFX exe 时灰化）。
         self.status_label = QLabel(TR("status_ready"))
         sb = QStatusBar()
         sb.addWidget(self.status_label, 1)
+        row = QWidget()
+        lay = QHBoxLayout(row)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+        lbl_cs = QLabel(TR("lbl_cfgscript"))
+        lay.addWidget(lbl_cs)
+        lay.addWidget(self.tab_sfx.inp_cfgscript)
+        lay.addWidget(self.tab_sfx.btn_cs_open)
+        lay.addWidget(self.tab_sfx.btn_cs_swap)
+        sb.addPermanentWidget(row)
         self.setStatusBar(sb)
 
     def _build_central(self):
@@ -284,6 +296,10 @@ class MainWindow(QMainWindow):
     def _set_status(self, text: str):
         self.status_label.setText(text)
 
+    def _update_cfg_row(self):
+        """状态栏「当前配置脚本」行灰化：仅在已打开 SFX exe 时可操作。"""
+        self.tab_sfx.set_cfg_widgets(self._exe_loaded)
+
     def show_error(self, err_key: str, extra: str = ""):
         tr_key = ERROR_TEXT.get(err_key, err_key)
         QMessageBox.critical(self, TR("error"), TR(tr_key, extra) if extra else TR(tr_key))
@@ -353,6 +369,8 @@ class MainWindow(QMainWindow):
             self.project.use_default_module = True
         # 打开 SFX exe：纯 Python 拆解出 sfx.sfx / sfx.7z / sfx.ico / sfx.txt
         # （替代 SFXSPLIT.EXE），解压到 %TEMP%\7zSFXBuilder_N\sfx_files\
+        self._exe_loaded = path.lower().endswith(".exe")
+        self._update_cfg_row()
         if path.lower().endswith(".exe"):
             from app.sfx_splitter import split_sfx
             try:
@@ -458,7 +476,9 @@ class MainWindow(QMainWindow):
                 return
         self._reset_project()
         self.cur_file = ""
+        self._exe_loaded = False
         self.apply_all()
+        self._update_cfg_row()
         self._set_status(TR("status_no_file"))
 
     # ---- MRU ----
