@@ -378,17 +378,26 @@ class MainWindow(QMainWindow):
             except OSError:
                 parts = None
             if parts:
-                p = self.project
-                p.archive = parts.get("archive", p.archive)
-                p.archive_checked = True
-                p.sfx_module = parts.get("module", p.sfx_module)
-                p.module_checked = True
-                p.use_default_module = False
-                p.sfx_icon = parts.get("icon", p.sfx_icon)
-                p.icon_checked = True
-                p.sfx_name = path
-                p.name_checked = True
-                self.tab_sfx.set_config_source(parts["config"])
+                # 拆解回填期间屏蔽 changed→collect_all：否则 set_config_source
+                # 触发 textChanged→collect_all 会用空控件值覆写刚回填的项目字段
+                self._loading = True
+                try:
+                    p = self.project
+                    p.archive = parts.get("archive", p.archive)
+                    p.archive_checked = True
+                    p.sfx_module = parts.get("module", p.sfx_module)
+                    p.module_checked = True
+                    p.use_default_module = False
+                    p.sfx_icon = parts.get("icon", p.sfx_icon)
+                    p.icon_checked = True
+                    p.sfx_name = path
+                    p.name_checked = True
+                    # 与 tab_sfx.collect 的语义一致：配置脚本行有值即使用外部配置
+                    p.use_ext_cfg = True
+                    p.ext_cfg_file = parts["config"]
+                    self.tab_sfx.set_config_source(parts["config"])
+                finally:
+                    self._loading = False
         self.cur_file = path
         self.apply_all()
         self._push_mru(path)

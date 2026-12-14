@@ -2299,3 +2299,52 @@ class TestCommonWidgets:
         box = card(inner)
         assert box.objectName() == "card"
         assert box.findChild(QLabel) is inner
+
+
+class TestOpenSfxExeBackfill:
+    """打开 SFX exe 的拆解回填（v3.2.0.1 回归）。
+
+    缺陷：set_config_source 触发 textChanged→changed→collect_all，
+    用空控件值覆写刚回填的项目字段，导致页签三个输入框全空。
+    """
+
+    @pytest.fixture(scope="class")
+    def real_sfx_exe(self, tmp_path_factory):
+        from app.sfx_maker import SFXBuilder
+        tmp = tmp_path_factory.mktemp("sfxbuild")
+        src = tmp / "a.txt"
+        src.write_text("payload line\n" * 50, encoding="utf-8")
+        exe = str(tmp / "probe.exe")
+        p = SFXProject()
+        p.use_default_module = True
+        p.default_module = "7zsd_LZMA2"
+        p.files_to_archive = [str(src)]
+        p.sfx_name = exe
+        SFXBuilder(p, ROOT).build()
+        assert os.path.isfile(exe)
+        return exe
+
+    def test_open_exe_backfills_all_fields(self, window, real_sfx_exe):
+        window.open_file(real_sfx_exe)
+        t = window.tab_sfx
+        for edit, chk in ((t.inp_name, t.chk_name), (t.inp_arc, t.chk_arc),
+                          (t.inp_mod, t.chk_mod), (t.inp_icon, t.chk_icon)):
+            assert edit.text(), "打开 exe 后应回填路径"
+            assert chk.isChecked() is True
+        assert t.inp_cfgscript.text().endswith("sfx.txt")
+        assert window.project.use_ext_cfg is True
+        assert window.project.sfx_name == real_sfx_exe
+        window.on_close_file()
+
+    def test_open_exe_config_footer_clean(self, window, real_sfx_exe):
+        from app.sfx_splitter import extract_config_text
+        window.open_file(real_sfx_exe)
+        cfg = extract_config_text(open(real_sfx_exe, "rb").read())
+        assert cfg.splitlines()[-1] == CFG_FOOTER, \
+            f"footer 行不得携带二进制尾巴: {cfg.splitlines()[-1]!r}"
+        window.on_close_file()
+
+    def test_statusbar_cfg_row_width_bounded(self, window):
+        edit = window.tab_sfx.inp_cfgscript
+        assert 120 <= edit.minimumWidth() <= edit.maximumWidth() <= 320
+        assert window.minimumWidth() <= 700  # 永久控件不得撑破窗口最小宽度

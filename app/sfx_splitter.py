@@ -61,7 +61,9 @@ def extract_config_text(data: bytes) -> str | None:
     for line in chunk.splitlines():
         s = line.rstrip("\r")
         if not footer_seen:
-            out.append(s)
+            # footer 之后紧跟着 7z 压缩包二进制（无换行分隔），decode 后
+            # 会以替换符形式粘在 footer 行尾；截断到标记本身
+            out.append(CFG_FOOTER if s.startswith(CFG_FOOTER) else s)
             if s.startswith(CFG_FOOTER):
                 footer_seen = True
         elif s.startswith("7zSFXBuilder_"):

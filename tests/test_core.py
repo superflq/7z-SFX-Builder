@@ -527,5 +527,37 @@ class TestWinResources(unittest.TestCase):
                              f"{key} 经 version.dll 读回应与写入值一致")
 
 
+class TestExtractConfigText(unittest.TestCase):
+    """内嵌配置提取（v3.2.0.1 回归：footer 行不得携带 7z 二进制尾巴）。"""
+
+    def test_footer_truncated_to_marker(self):
+        import unittest.mock as mock
+        from app import sfx_splitter
+        raw = (CFG_HEADER.encode("utf-8") + b"\n" + CFG_FOOTER.encode("utf-8")
+               + b"7z\xbc\xaf\x27\x1c\x00\x04" + b"\x00" * 16)
+        cfg = sfx_splitter.extract_config_text(raw)
+        self.assertEqual(cfg.splitlines()[-1], CFG_FOOTER)
+
+    def test_footer_with_bom_header(self):
+        from app import sfx_splitter
+        raw = (b"\xef\xbb\xbf" + CFG_HEADER.encode("utf-8")
+               + b"\n" + CFG_FOOTER.encode("utf-8")
+               + b"7z\xbc\xaf\x27\x1c")
+        cfg = sfx_splitter.extract_config_text(raw)
+        self.assertEqual(cfg.splitlines()[-1], CFG_FOOTER)
+
+    def test_trailing_builder_lines_preserved(self):
+        from app import sfx_splitter
+        raw = (CFG_HEADER.encode("utf-8") + b"\n" + CFG_FOOTER.encode("utf-8")
+               + b"7z\xbc\xaf\x27\x1c\n7zSFXBuilder_foo=1\n")
+        cfg = sfx_splitter.extract_config_text(raw)
+        self.assertIn("7zSFXBuilder_foo=1", cfg)
+
+    def test_no_config_returns_none(self):
+        from app import sfx_splitter
+        self.assertIsNone(sfx_splitter.extract_config_text(b"MZ" + b"\x00" * 64))
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
