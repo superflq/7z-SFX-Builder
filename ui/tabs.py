@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QAction, QFont, QIcon
+from PySide6.QtGui import QColor, QAction, QFont, QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QDialog, QFileDialog, QFormLayout,
     QFrame, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
@@ -106,22 +106,30 @@ class TabMain(BaseTab):
         modes.addWidget(grp_install)
         root.addLayout(modes)
 
+        # 表单：标签列统一对齐（解压路径 / GUIFlags / 复选+数字微调 同一 QFormLayout）
+        form = QFormLayout()
+        form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+
         # 解压路径 + 临时模式
-        path_row = QHBoxLayout()
-        path_row.addWidget(QLabel(TR("lbl_instpath")))
         self.inp_path = PathInput(mode="dir")
         self._hook(self.inp_path.edit.textChanged)
+        path_w = QWidget()
+        path_row = QHBoxLayout(path_w)
+        path_row.setContentsMargins(0, 0, 0, 0)
+        path_row.setSpacing(6)
         path_row.addWidget(self.inp_path, 1)
         path_row.addWidget(VarInsertButton(self.inp_path.edit))
         self.chk_temp = QCheckBox(TR("chk_tempmode"))
         self.chk_temp.setChecked(True)
         self._hook(self.chk_temp.toggled)
         path_row.addWidget(self.chk_temp)
-        root.addLayout(path_row)
+        form.addRow(TR("lbl_instpath"), path_w)
 
         # GUIFlags / MiscFlags
-        flags_row = QHBoxLayout()
-        flags_row.addWidget(QLabel(TR("lbl_gfflags")))
+        flags_w = QWidget()
+        flags_row = QHBoxLayout(flags_w)
+        flags_row.setContentsMargins(0, 0, 0, 0)
+        flags_row.setSpacing(6)
         self.inp_gf = QLineEdit()
         self._hook(self.inp_gf.textChanged)
         flags_row.addWidget(self.inp_gf, 1)
@@ -135,11 +143,9 @@ class TabMain(BaseTab):
         btn_flags.setToolTip(TR("gm_title"))
         btn_flags.clicked.connect(self.on_flags_dialog)
         flags_row.addWidget(btn_flags)
-        root.addLayout(flags_row)
+        form.addRow(TR("lbl_gfflags"), flags_w)
 
         # 复选 + 数字微调
-        form = QFormLayout()
-        form.setLabelAlignment(Qt.AlignLeft)
         self.chk_locked = QCheckBox(TR("chk_skiplocked"))
         self._hook(self.chk_locked.toggled)
         form.addRow(self.chk_locked)
@@ -152,6 +158,8 @@ class TabMain(BaseTab):
             self._hook(chk.toggled)
             spin = QSpinBox()
             spin.setRange(lo, hi)
+            spin.setFixedWidth(90)
+            spin.setAlignment(Qt.AlignRight)
             spin.setEnabled(False)
             self._hook(spin.valueChanged)
             chk.toggled.connect(spin.setEnabled)
@@ -271,7 +279,7 @@ class TabDialogs(BaseTab):
         root.setSpacing(12)
         self.list = QListWidget()
         self.list.setObjectName("sidebar")
-        self.list.setFixedWidth(150)
+        self.list.setFixedWidth(170)
         for _, key in DIALOG_FIELDS:
             self.list.addItem(TR(key))
         self.list.currentRowChanged.connect(self.on_switch)
@@ -279,10 +287,19 @@ class TabDialogs(BaseTab):
         left.addWidget(self.list, 1)
         root.addLayout(left)
         right = QVBoxLayout()
+        right.setSpacing(8)
+        self.right_title = QLabel(TR(DIALOG_FIELDS[0][1]))
+        self.right_title.setObjectName("h2")
+        right.addWidget(self.right_title)
+        card = QWidget()
+        card.setObjectName("card")
+        card_lay = QVBoxLayout(card)
+        card_lay.setContentsMargins(10, 10, 10, 10)
         self.edit = QPlainTextEdit()
         self.edit.setPlaceholderText(TR("dialog_empty_hint", TR(DIALOG_FIELDS[0][1])))
         self.edit.textChanged.connect(self._on_text_changed)
-        right.addWidget(self.edit, 1)
+        card_lay.addWidget(self.edit)
+        right.addWidget(card, 1)
         root.addLayout(right, 1)
 
     def _on_text_changed(self):
@@ -297,6 +314,7 @@ class TabDialogs(BaseTab):
         if 0 <= self._cur < len(DIALOG_FIELDS):
             self._texts[DIALOG_FIELDS[self._cur][0]] = self.edit.toPlainText()
         self._cur = row
+        self.right_title.setText(TR(DIALOG_FIELDS[row][1]))
         self.edit.blockSignals(True)
         self.edit.setPlainText(self._texts.get(DIALOG_FIELDS[row][0], ""))
         self.edit.setPlaceholderText(TR("dialog_empty_hint", TR(DIALOG_FIELDS[row][1])))
@@ -425,14 +443,16 @@ class ListTabBase(BaseTab):
         if not lst:
             # 空状态：单列提示占据整行，引导用户点击「添加」
             self.table.setRowCount(1)
+            cols = max(1, self.table.columnCount())
+            if cols > 1:
+                self.table.setSpan(0, 0, 1, cols)
             hint = QTableWidgetItem(TR("list_empty_hint"))
             hint.setFlags(Qt.NoItemFlags)  # 不可选，避免误触编辑/删除
             hint.setTextAlignment(Qt.AlignCenter)
-            font = hint.font()
-            font.setItalic(True)
-            hint.setFont(font)
+            hint.setForeground(QColor("#9aa2b1"))
             self.table.setItem(0, 0, hint)
             return
+        self.table.clearSpans()   # 清除空状态合并行
         self.table.setRowCount(len(lst))
         for r, entry in enumerate(lst):
             for c, value in enumerate(self.make_item(entry)):
@@ -542,17 +562,25 @@ class TabOutput(BaseTab):
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 12, 12, 12)
         root.setSpacing(8)
+        # 顶部工具行：标题 + 行数统计 + 复制按钮，代码区不再孤悬
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        title = QLabel(TR("tab_output"))
+        title.setObjectName("h2")
+        head.addWidget(title)
+        self.stat = QLabel("")
+        self.stat.setObjectName("caption")
+        head.addWidget(self.stat)
+        head.addStretch(1)
+        btn = QPushButton(TR("btn_copy"))
+        btn.setIcon(get_icon("copy", 16))
+        btn.clicked.connect(self.on_copy)
+        head.addWidget(btn)
+        root.addLayout(head)
         self.text = QPlainTextEdit()
         self.text.setReadOnly(True)
         self.text.setLineWrapMode(QPlainTextEdit.NoWrap)
         root.addWidget(self.text, 1)
-        btn_row = QHBoxLayout()
-        btn_row.addStretch(1)
-        btn = QPushButton(TR("btn_copy"))
-        btn.setIcon(get_icon("copy", 16))
-        btn.clicked.connect(self.on_copy)
-        btn_row.addWidget(btn)
-        root.addLayout(btn_row)
 
     def on_copy(self):
         from PySide6.QtWidgets import QApplication
@@ -560,6 +588,8 @@ class TabOutput(BaseTab):
 
     def set_text(self, basic: str):
         self.text.setPlainText(basic)
+        n = basic.count("\n") + 1 if basic else 0
+        self.stat.setText(TR("output_lines", n))
 
     def collect(self, p: SFXProject) -> None:
         pass
@@ -682,12 +712,12 @@ class TabSfxFile(BaseTab):
         icon_row.addWidget(self.icon_preview)
         form.addLayout(icon_row)
         self.inp_icon.textChanged.connect(self._update_icon_preview)
-        form.addSpacing(4)
+        form.addSpacing(12)
         col.addWidget(grp, 1)
 
         # ---------- 动作按钮 + 当前配置脚本（不随滚动，固定在底部） ----------
         fixed = QVBoxLayout()
-        fixed.setContentsMargins(12, 6, 12, 10)
+        fixed.setContentsMargins(4, 8, 4, 4)
         fixed.setSpacing(8)
         btn_row = QHBoxLayout()
         btn_opts = QPushButton(TR("btn_sfx_options"))
@@ -732,12 +762,10 @@ class TabSfxFile(BaseTab):
     # 行构建辅助
     # ------------------------------------------------------------------
     def _header_row(self, form: QVBoxLayout, label_key: str) -> QHBoxLayout:
-        """标题行：加粗黑色标题（对齐原版样式），勾选框由调用方追加。"""
+        """标题行：h2 分区标题（走 QSS，与对话框标题统一），勾选框由调用方追加。"""
         row = QHBoxLayout()
         lbl = QLabel(TR(label_key))
-        f = lbl.font()
-        f.setBold(True)
-        lbl.setFont(f)
+        lbl.setObjectName("h2")
         row.addWidget(lbl)
         row.addSpacing(10)
         form.addLayout(row)
@@ -745,9 +773,9 @@ class TabSfxFile(BaseTab):
 
     def _desc_label(self, key: str, indent: int = 0) -> QLabel:
         lbl = QLabel(TR(key))
+        lbl.setObjectName("caption")
         lbl.setContentsMargins(indent, 0, 0, 0)
         lbl.setWordWrap(True)
-        lbl.setStyleSheet("color: #6b7280; font-size: 12px; background: transparent;")
         return lbl
 
     def _tool_btn(self, icon: str, tip_key: str) -> QToolButton:

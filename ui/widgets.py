@@ -113,19 +113,26 @@ class ListButtons(QWidget):
         super().__init__(parent)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(8)
+        lay.setSpacing(6)
         self.buttons = {}
-        spec = [("add", "add", "#16a34a"), ("edit", "edit", "#d97706"),
-                ("delete", "delete", "#dc2626")]
+        # 「添加」是列表页唯一主操作（listPrimary 蓝底白字），其余统一中性灰图标；
+        # 危险操作由 QSS 的 danger 描边表达，不用彩色图标。
+        spec = [("add", "add", "#ffffff", "listPrimary"),
+                ("edit", "edit", "#6b7280", ""),
+                ("delete", "delete", "#6b7280", "danger")]
         if with_move:
-            spec += [("up", "up", "#6b7280"), ("down", "down", "#6b7280")]
-        for key, icon, color in spec:
+            spec += [("up", "up", "#6b7280", ""), ("down", "down", "#6b7280", "")]
+        for key, icon, color, objname in spec:
             label_key = "btn_del" if key == "delete" else "btn_" + key
             b = QPushButton(f" {TR(label_key)}")
             b.setIcon(get_icon(icon, 16, color))
             b.setToolTip(TR(label_key))
+            if objname:
+                b.setObjectName(objname)
             self.buttons[key] = b
             lay.addWidget(b)
+            if key == "add":
+                lay.addSpacing(8)   # 主操作组 / 选中操作组 两簇
         if with_move:
             lay.addStretch(1)
 

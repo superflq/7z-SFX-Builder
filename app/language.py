@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.1.0.7 (Python 版)",
+        "app_title": "7z SFX Builder v3.2.0.0 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -86,6 +86,9 @@ LANG = {
         "info": "信息", "question": "问题", "test": "测试",
         "dialog_empty_hint": "在此输入「{0}」的内容。\n左侧可切换不同分类；留空则使用程序默认值。",
         "list_empty_hint": "暂无条目。点击左侧「添加」按钮开始。",
+        "output_lines": "共 {} 行",
+        "shc_grp_main": "目标",
+        "shc_grp_icon": "图标",
         # GUIFlags
         "gm_title": "编辑图形界面/其他标志",
         "gm_flags": [
@@ -253,7 +256,7 @@ LANG = {
         "msg_saved_ok": "已保存至： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.1.0.7 (Python Edition)",
+        "app_title": "7z SFX Builder v3.2.0.0 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
@@ -327,6 +330,9 @@ LANG = {
         "info": "Information", "question": "Question", "test": "Test",
         "dialog_empty_hint": "Enter the text for \"{0}\" here.\nSwitch categories on the left; leave empty to use defaults.",
         "list_empty_hint": "No entries yet. Click \"Add\" on the left to begin.",
+        "output_lines": "{} lines",
+        "shc_grp_main": "Target",
+        "shc_grp_icon": "Icon",
         "gm_title": "Edit GUI / Misc flags",
         "gm_flags": [
             "(Window) Show title bar progress on the right (default left)",

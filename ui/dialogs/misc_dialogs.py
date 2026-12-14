@@ -8,7 +8,7 @@ import subprocess
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QMessageBox,
-    QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout,
+    QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout, QWidget,
 )
 
 from app.language import TR
@@ -162,12 +162,20 @@ class AboutDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle(TR("about_title"))
-        self.setMinimumWidth(400)
+        self.setMinimumWidth(420)
+        self.setMaximumWidth(460)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 16, 16, 12)
+        lay.setSpacing(8)
+        card = QWidget()
+        card.setObjectName("card")
+        card_lay = QVBoxLayout(card)
+        card_lay.setContentsMargins(16, 16, 16, 16)
         label = QLabel(TR("about_text"))
         label.setAlignment(Qt.AlignCenter)
         label.setWordWrap(True)
-        lay.addWidget(label, 1)
+        card_lay.addWidget(label, 1)
+        lay.addWidget(card, 1)
         box = QDialogButtonBox(QDialogButtonBox.Close)
         box.rejected.connect(self.reject)
         lay.addWidget(box)

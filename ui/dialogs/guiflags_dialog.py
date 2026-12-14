@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGroupBox, QHBoxLayout,
-    QLabel, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QGridLayout, QLabel, QMessageBox, QPushButton, QScrollArea, QVBoxLayout,
+    QWidget,
 )
 
 from app.language import TR
@@ -73,27 +74,31 @@ class GuiFlagsDialog(QDialog):
         lay = QVBoxLayout(inner)
         lay.setContentsMargins(4, 4, 4, 4)
 
-        # 15 项 GUIFlags
+        # 15 项 GUIFlags（两列网格，降低窗口高度）
         grp_gf = QGroupBox("GUIFlags")
-        gf_lay = QVBoxLayout(grp_gf)
+        gf_grid = QGridLayout(grp_gf)
+        gf_grid.setHorizontalSpacing(24)
+        gf_grid.setVerticalSpacing(6)
         self.gm_checks = []
         labels = TR("gm_flags")
         for i, bit in enumerate(GM_BITS):
             chk = QCheckBox(labels[i] if i < len(labels) else str(bit))
             chk.setChecked(bool(gm & bit))
-            gf_lay.addWidget(chk)
+            gf_grid.addWidget(chk, i % 2, i // 2)
             self.gm_checks.append((bit, chk))
         lay.addWidget(grp_gf)
 
-        # 4 项 MiscFlags
+        # 4 项 MiscFlags（两列网格）
         grp_mf = QGroupBox("MiscFlags")
-        mf_lay = QVBoxLayout(grp_mf)
+        mf_grid = QGridLayout(grp_mf)
+        mf_grid.setHorizontalSpacing(24)
+        mf_grid.setVerticalSpacing(6)
         self.mf_checks = []
         labels_m = TR("mf_flags")
         for i, bit in enumerate(MF_BITS):
             chk = QCheckBox(labels_m[i] if i < len(labels_m) else str(bit))
             chk.setChecked(bool(mf & bit))
-            mf_lay.addWidget(chk)
+            mf_grid.addWidget(chk, i % 2, i // 2)
             self.mf_checks.append((bit, chk))
         lay.addWidget(grp_mf)
         lay.addStretch(1)

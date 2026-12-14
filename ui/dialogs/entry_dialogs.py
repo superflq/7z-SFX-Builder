@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
     QGridLayout, QGroupBox, QHBoxLayout, QLineEdit, QMessageBox, QPushButton,
@@ -20,6 +21,8 @@ def _ok_cancel(dlg: QDialog) -> QDialogButtonBox:
     box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
     box.accepted.connect(dlg.accept)
     box.rejected.connect(dlg.reject)
+    # 确认是对话框的主操作：升级为 primary，主次分明
+    box.button(QDialogButtonBox.Ok).setObjectName("primary")
     return box
 
 
@@ -43,8 +46,9 @@ class RunDialog(QDialog):
         super().__init__(parent)
         e = entry or RunEntry()
         self.setWindowTitle(TR("run_title_edit") if entry else TR("run_title"))
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(440)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 16, 16, 12)
         form = QFormLayout()
         self.cmb_param = QComboBox()
         self.cmb_param.addItems(self.PARAMS)
@@ -117,6 +121,7 @@ class PrefixDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(TR("run_prefix_title"))
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 16, 16, 12)
         self.checks = {}
         for p in RunDialog.PREFIXES:
             chk = QCheckBox(p)
@@ -146,8 +151,9 @@ class DeleteDialog(QDialog):
         super().__init__(parent)
         e = entry or DeleteEntry()
         self.setWindowTitle(TR("del_title_edit") if entry else TR("del_title"))
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(440)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 16, 16, 12)
         form = QFormLayout()
         self.cmb_param = QComboBox()
         self.cmb_param.addItems(self.PARAMS)
@@ -204,7 +210,11 @@ class ShortcutDialog(QDialog):
         self.setWindowTitle(TR("shc_title_edit") if entry else TR("shc_title"))
         self.setMinimumWidth(460)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 16, 16, 12)
+        lay.setSpacing(8)
         form = QFormLayout()
+        form.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        form.setHorizontalSpacing(12)
         self.cmb_param = QComboBox()
         self.cmb_param.addItems(self.PARAMS)
         self.cmb_param.setCurrentText(e.param if e.param in self.PARAMS else "Shortcut")
@@ -232,8 +242,18 @@ class ShortcutDialog(QDialog):
         row_user.addStretch(1)
         grp_user.setLayout(row_user)
         form.addRow(grp_user)
-        # 8 个文本字段（source/workdir/iconfile 支持模块变量插入）
+        # 8 个文本字段（source/workdir/iconfile 支持模块变量插入），按「目标 / 图标」分组
         self.inps = {}
+        grp_main = QGroupBox(TR("shc_grp_main"))
+        form_main = QFormLayout(grp_main)
+        form_main.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        form_main.setHorizontalSpacing(12)
+        form_main.setVerticalSpacing(8)
+        grp_icon = QGroupBox(TR("shc_grp_icon"))
+        form_icon = QFormLayout(grp_icon)
+        form_icon.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        form_icon.setHorizontalSpacing(12)
+        form_icon.setVerticalSpacing(8)
         for attr, key, browse in (
             ("source", "shc_source", True), ("command", "shc_base", False),
             ("target", "shc_target", False), ("desc", "shc_desc", False),
@@ -242,18 +262,22 @@ class ShortcutDialog(QDialog):
         ):
             inp = QLineEdit(getattr(e, attr))
             self.inps[attr] = inp
+            dst = form_icon if attr.startswith("icon") else form_main
             if browse:
                 row = QHBoxLayout()
+                row.setSpacing(6)
                 row.addWidget(inp, 1)
                 row.addWidget(VarInsertButton(inp))
                 btn = QPushButton(TR("browse"))
                 btn.setObjectName("iconBtn")
                 btn.clicked.connect(lambda _=False, a=attr: self.on_browse(a))
                 row.addWidget(btn)
-                form.addRow(TR(key), row)
+                dst.addRow(TR(key), row)
             else:
-                form.addRow(TR(key), inp)
+                dst.addRow(TR(key), inp)
         lay.addLayout(form)
+        lay.addWidget(grp_main)
+        lay.addWidget(grp_icon)
         lay.addWidget(_ok_cancel(self))
         self.entry: ShortcutEntry | None = None
 
@@ -294,8 +318,9 @@ class EnvDialog(QDialog):
         super().__init__(parent)
         e = entry or EnvEntry()
         self.setWindowTitle(TR("env_title_edit") if entry else TR("env_title"))
-        self.setMinimumWidth(380)
+        self.setMinimumWidth(440)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 16, 16, 12)
         form = QFormLayout()
         self.inp_name = QLineEdit(e.name)
         form.addRow(TR("env_name"), self.inp_name)

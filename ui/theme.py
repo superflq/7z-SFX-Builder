@@ -47,8 +47,11 @@ QSS = f"""
     font-size: 13px;
     color: {TEXT};
 }}
-QMainWindow, QDialog {{
+QMainWindow {{
     background: {BG};
+}}
+QDialog {{
+    background: {SURFACE};   /* 对话框统一白底，与页签 pane 一致，卡片靠边框分层 */
 }}
 
 /* ---------- 排版层级 ---------- */
@@ -234,6 +237,51 @@ QPushButton#iconBtn:hover {{
 QPushButton#iconBtn:focus {{
     border-color: {ACCENT};
 }}
+/* 列表页「添加」主按钮：每屏唯一的高频主操作 */
+QPushButton#listPrimary {{
+    background: {ACCENT};
+    color: white;
+    border: 1px solid {ACCENT};
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-weight: 600;
+}}
+QPushButton#listPrimary:hover {{
+    background: {ACCENT_HOVER};
+    border-color: {ACCENT_HOVER};
+    color: white;
+}}
+QPushButton#listPrimary:pressed {{
+    background: {ACCENT_PRESSED};
+    border-color: {ACCENT_PRESSED};
+    color: white;
+}}
+QPushButton#listPrimary:disabled {{
+    background: #b9c6e4;
+    border-color: #b9c6e4;
+    color: {SURFACE};
+}}
+
+/* ---------- 对话框三段骨架：标题区 / 内容区 / 按钮区 ---------- */
+QDialog QLabel#dlgTitle {{
+    font-size: 15px;
+    font-weight: 600;
+    color: {TEXT};
+    background: transparent;
+}}
+QDialog QFrame#dlgSep {{
+    background: {BORDER};
+    max-height: 1px;
+    border: none;
+}}
+QDialog QFrame#dlgBtnBar {{
+    background: {BG};
+    border-top: 1px solid {BORDER};
+}}
+QDialogButtonBox QPushButton {{
+    min-width: 76px;
+    padding: 6px 14px;
+}}
 QLabel#iconPreview {{
     background: #fafbfd;
     border: 1px dashed {BORDER_STRONG};
@@ -350,7 +398,7 @@ QTreeView::item, QListView::item {{
     border-radius: 4px;
 }}
 QTableView::item {{
-    padding: 6px 8px;              /* 增大行高，缓解密集表格的阅读疲劳 */
+    padding: 7px 10px;             /* 增大行高，缓解密集表格的阅读疲劳 */
     border-bottom: 1px solid #f0f2f6;
 }}
 QTreeView::item:selected, QListView::item:selected, QTableView::item:selected {{
@@ -368,8 +416,8 @@ QHeaderView::section {{
     background: {BG};
     border: none;
     border-bottom: 1px solid {BORDER_STRONG};
-    padding: 7px 8px;
-    font-weight: 700;
+    padding: 6px 8px;
+    font-weight: 600;
     color: {TEXT_SUB};
 }}
 QHeaderView::section:hover {{
@@ -433,8 +481,10 @@ QCheckBox:focus::indicator, QRadioButton:focus::indicator {{
     border-color: {ACCENT};
 }}
 QRadioButton::indicator {{
+    width: 15px;
+    height: 15px;
     border: 1.5px solid {BORDER_STRONG};
-    border-radius: 9px;
+    border-radius: 8px;
     background: {SURFACE};
 }}
 QRadioButton::indicator:hover {{
@@ -442,7 +492,7 @@ QRadioButton::indicator:hover {{
     background: {ACCENT_SOFT};
 }}
 QRadioButton::indicator:checked {{
-    border: 5px solid {ACCENT};
+    border: 4px solid {ACCENT};
     background: white;
 }}
 QRadioButton::indicator:checked:hover {{
@@ -453,23 +503,29 @@ QRadioButton::indicator:disabled {{
     border-color: {BORDER};
 }}
 
-/* ---------- 分组框 ---------- */
+/* ---------- 分组框：白卡片 + 深色 600 标题（标题落在卡片外留白区，蓝色只留给交互态） ---------- */
 QGroupBox {{
     background: {SURFACE};
     border: 1px solid {BORDER};
     border-radius: 10px;
-    margin-top: 12px;
-    padding-top: 6px;
-    font-weight: 700;
+    margin-top: 18px;
+    padding: 8px 14px 14px 14px;
+    font-weight: 600;
+    color: {TEXT};
 }}
 QGroupBox::title {{
     subcontrol-origin: margin;
     left: 14px;
-    padding: 0 5px;
-    color: {ACCENT};
+    top: 6px;
+    padding: 0 4px;
+    color: {TEXT};
     font-size: 13px;
+    font-weight: 600;
 }}
 QGroupBox:disabled {{
+    color: {TEXT_MUTED};
+}}
+QGroupBox::title:disabled {{
     color: {TEXT_MUTED};
 }}
 
@@ -506,6 +562,23 @@ QStatusBar {{
 }}
 QStatusBar QLabel {{
     padding: 2px 4px;
+}}
+/* 状态栏内的全局「当前配置脚本」行：低调但可读，等宽字体强化路径语义 */
+QStatusBar QLineEdit {{
+    background: #fbfcfe;
+    border: 1px solid {BORDER};
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-family: Consolas, "Microsoft YaHei UI", monospace;
+    font-size: 12px;
+}}
+QStatusBar QLineEdit:focus {{
+    border-color: {ACCENT};
+    background: {SURFACE};
+}}
+QStatusBar QLineEdit:disabled {{
+    background: {BG};
+    color: {TEXT_MUTED};
 }}
 QToolTip {{
     background: #2a2f3a;
