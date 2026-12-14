@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import (
     QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMenu, QMessageBox,
-    QStatusBar, QTabWidget, QVBoxLayout, QWidget,
+    QScrollArea, QStatusBar, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from app.config_builder import SFXProject, build_config
@@ -185,22 +185,26 @@ class MainWindow(QMainWindow):
                 w.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
 
     def _build_statusbar(self):
-        # 状态栏：左侧状态文本；右侧全局「当前配置脚本」行（原在 SFX 页底部，
-        # 迁入状态栏后所有页签均可见；未打开 SFX exe 时灰化）。
-        self.status_label = QLabel(TR("status_ready"))
+        # 状态栏：只展示全局「当前配置脚本」行，路径输入框占满整条状态栏。
+        # 原左侧「当前文件路径」文本不再显示（文件路径已在窗口标题栏呈现）；
+        # status_label 对象保留（隐藏），兼容状态文本 API 与测试。
         sb = QStatusBar()
-        sb.addWidget(self.status_label, 1)
+        self.status_label = QLabel(TR("status_ready"))
+        self.status_label.setVisible(False)
         row = QWidget()
         lay = QHBoxLayout(row)
-        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setContentsMargins(2, 0, 2, 0)
         lay.setSpacing(6)
         lbl_cs = QLabel(TR("lbl_cfgscript"))
         lay.addWidget(lbl_cs)
-        lay.addWidget(self.tab_sfx.inp_cfgscript)
+        lay.addWidget(self.tab_sfx.inp_cfgscript, 1)
         lay.addWidget(self.tab_sfx.btn_cs_open)
         lay.addWidget(self.tab_sfx.btn_cs_swap)
-        sb.addPermanentWidget(row)
+        # addWidget(stretch=1) 让配置行占满状态栏；去掉输入框宽度上限
+        sb.addWidget(row, 1)
         self.setStatusBar(sb)
+        # 状态栏内部懒创建的空壳会重新显示隐藏标签，setStatusBar 后再压一次
+        self.status_label.hide()
 
     def _build_central(self):
         self.tabwidget = QTabWidget()
@@ -226,7 +230,17 @@ class MainWindow(QMainWindow):
         page_w = max(t.sizeHint().width() for t in self.tabs_widgets)
         bar_w = tw.tabBar().sizeHint().width() + 24  # 标签栏两侧边距
         chrome_w = 16                                 # 页面左右边框 + 余量
-        page_h = max(t.minimumSizeHint().height() for t in self.tabs_widgets)
+
+        def _page_height(tab) -> int:
+            # 带滚动区的页签（主菜单 / 自解压文件）：tab 的 minimumSizeHint
+            # 只是滚动容器的下限（约 68px），要用内部 body 的实际高度，
+            # 否则窗口最小高度过小、内容显示不全。
+            scroll = tab.findChild(QScrollArea)
+            if scroll is not None and scroll.widget() is not None:
+                return scroll.widget().sizeHint().height()
+            return tab.minimumSizeHint().height()
+
+        page_h = max(_page_height(t) for t in self.tabs_widgets)
         chrome_h = (
             8                                   # 页面上下边框
             + tw.tabBar().sizeHint().height()   # 标签栏

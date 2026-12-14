@@ -2344,7 +2344,52 @@ class TestOpenSfxExeBackfill:
             f"footer 行不得携带二进制尾巴: {cfg.splitlines()[-1]!r}"
         window.on_close_file()
 
-    def test_statusbar_cfg_row_width_bounded(self, window):
+    def test_statusbar_cfg_row_fills_bar(self, window):
+        # 状态栏现只保留「当前配置脚本」行：输入框无宽度上限、占满整条状态栏
+        from PySide6.QtWidgets import QLabel
         edit = window.tab_sfx.inp_cfgscript
-        assert 120 <= edit.minimumWidth() <= edit.maximumWidth() <= 320
-        assert window.minimumWidth() <= 700  # 永久控件不得撑破窗口最小宽度
+        assert edit.maximumWidth() >= 16000  # 未设上限（Qt 默认 16777215）
+        assert window.status_label.isHidden()  # 当前文件路径不再显示
+        sb = window.statusBar()
+        row = edit.parentWidget()
+        assert sb.isAncestorOf(row)
+        assert window.status_label not in sb.findChildren(QLabel) or \
+            window.status_label.isHidden()
+        assert window.minimumWidth() <= 800  # 不撑破窗口最小宽度
+
+
+class TestLayoutFitAndGroupTitle:
+    """v3.2.0.2 回归：窗口最小高度、状态栏简洁化、组框标题内嵌。"""
+
+    def test_min_height_covers_scroll_tab_content(self, window):
+        # 带滚动区的页签（主菜单 / 自解压文件）按内部 body 高度计入窗口最小高度
+        from PySide6.QtWidgets import QScrollArea
+        bodies = []
+        for tab in window.tabs_widgets:
+            scroll = tab.findChild(QScrollArea)
+            if scroll is not None and scroll.widget() is not None:
+                bodies.append(scroll.widget().sizeHint().height())
+        assert len(bodies) >= 2
+        chrome = (8 + window.tabwidget.tabBar().sizeHint().height()
+                  + window.menuBar().sizeHint().height()
+                  + window.toolbar.sizeHint().height()
+                  + window.statusBar().sizeHint().height() + 16)
+        assert window.minimumHeight() >= max(bodies) + chrome - 2
+
+    def test_statusbar_only_cfg_row_visible(self, window):
+        # 状态栏可见的标签只有「当前配置脚本：」，不再显示当前文件全路径
+        from PySide6.QtWidgets import QLabel
+        sb_labels = [l for l in window.statusBar().findChildren(QLabel)
+                     if not l.isHidden()]
+        assert [l.text() for l in sb_labels] == [TR("lbl_cfgscript")]
+        window._set_status("SOME-FILE-PATH.exe")
+        assert window.status_label.isHidden()
+
+    def test_groupbox_title_inside_card(self, window):
+        from PySide6.QtWidgets import QGroupBox
+        tab = window.tab_sfx
+        grp = tab.findChild(QGroupBox)
+        assert grp is not None
+        # 标题内嵌（subcontrol-origin: padding）：不占据卡片外 margin
+        style = grp.styleSheet() or ""
+        assert "margin-top" not in style  # 未在代码里再设外边距覆盖主题

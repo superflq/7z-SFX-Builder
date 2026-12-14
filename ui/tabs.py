@@ -745,9 +745,7 @@ class TabSfxFile(BaseTab):
         # 行为不变：有值 = 构建时使用该配置文件替代当前配置；清空 = 回到内置配置脚本。
         self.inp_cfgscript = QLineEdit()
         self.inp_cfgscript.setToolTip(TR("desc_cfgscript"))
-        # 状态栏空间有限：限制宽度区间，防止永久控件撑破窗口最小宽度
-        self.inp_cfgscript.setMinimumWidth(140)
-        self.inp_cfgscript.setMaximumWidth(280)
+        self.inp_cfgscript.setMinimumWidth(140)  # 状态栏占满由 stretch 驱动，仅保留下限
         self._hook(self.inp_cfgscript.textChanged)
         self.inp_cfgscript.textChanged.connect(self._on_ext_cfg_changed)
         self.btn_cs_open = self._tool_btn("folder_open", "btn_open_mainpath")

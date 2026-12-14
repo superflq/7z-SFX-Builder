@@ -508,16 +508,17 @@ QGroupBox {{
     background: {SURFACE};
     border: 1px solid {BORDER};
     border-radius: 10px;
-    margin-top: 18px;
-    padding: 8px 14px 14px 14px;
+    margin-top: 0px;              /* 标题移入卡片内，不再悬浮于边框外 */
+    padding: 28px 14px 14px 14px; /* 顶部留出标题行空间 */
     font-weight: 600;
     color: {TEXT};
 }}
 QGroupBox::title {{
-    subcontrol-origin: margin;
+    subcontrol-origin: padding;
+    subcontrol-position: top left;
     left: 14px;
     top: 6px;
-    padding: 0 4px;
+    padding: 0 2px;
     color: {TEXT};
     font-size: 13px;
     font-weight: 600;

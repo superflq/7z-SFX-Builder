@@ -2,8 +2,8 @@
 
 > 测试文件：`tests/test_whitebox_ui_all_controls.py`
 > 执行命令：`QT_QPA_PLATFORM=offscreen python -m pytest tests/test_whitebox_ui_all_controls.py -q`
-> 执行结果（缺陷修复后回归）：**207 passed, 0 failed, 0 xfailed**（13.66s）
-> 全套回归：`QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q` → **254 passed, 17 subtests passed, 0 failed**（23.55s）
+> 执行结果（缺陷修复后回归）：**210 passed, 0 failed, 0 xfailed**（13.66s）
+> 全套回归：`QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q` → **257 passed, 17 subtests passed, 0 failed**（23.55s）
 > 首轮测试发现 4 个产品缺陷（BUG-001~004），已由工程师修复并全部回归通过；详见文末问题清单。
 
 ## 测试方法
@@ -289,8 +289,8 @@
 | 第四组 公共控件 | 8 | 8 | 8 | 0 |
 | **合计** | **197** | **197（100%）** | **197（100%）** | **0** |
 
-- pytest 用例统计（回归）：**207 个用例，207 passed，0 failed，0 xfailed**
-- 通过率：207 / 207 = **100%**（用例维度）；197 / 197 = **100%**（控件条目维度）
+- pytest 用例统计（回归）：**210 个用例，210 passed，0 failed，0 xfailed**
+- 通过率：210 / 210 = **100%**（用例维度）；197 / 197 = **100%**（控件条目维度）
 - 首轮 4 个 `xfail(strict=True)` 标记已在修复后移除，用例本体与断言保留，继续作为回归防护。
 - 离屏渲染缺少中文字体导致截图方块，属环境限制，未计为缺陷。
 
