@@ -68,7 +68,9 @@ from ui.dialogs.misc_dialogs import (  # noqa: E402
     AboutDialog, BuildProgressDialog, BuildWorker, STEP_COUNT,
 )
 from ui.dialogs.options_dialog import LANG_ITEMS, OPT_CHECKS, OptionsDialog  # noqa: E402
-from ui.dialogs.preset_dialog import PRESET_MAP, PresetManagerDialog  # noqa: E402
+from ui.dialogs.preset_dialog import (  # noqa: E402
+    BUILTIN_PRESETS, PRESET_MAP, PresetManagerDialog,
+)
 from ui.dialogs.sfx_info_dialog import SfxInfoDialog  # noqa: E402
 from ui.dialogs.sfx_options_dialog import (  # noqa: E402
     BLOCKS, DICTS, LEVELS, METHODS, UPX_PRESETS, SfxFileOptionsDialog,
@@ -842,7 +844,7 @@ class TestMainWindowDragDropAndBuild:
 
         class D(FakeDialog):
             options = {
-                "auto_select_module": True, "integrate_context": True,
+                "auto_select_module": True,
                 "ignore_empty_vers": False, "auto_sfx_path": True,
                 "overwrite_sfx": False, "use_upx": True,
                 "upx_commands": "--brute", "7z_path": "C:/7z.exe",
@@ -853,7 +855,6 @@ class TestMainWindowDragDropAndBuild:
         m = window.settings.load_main()
         assert m["lang"] == "English" and m["use_upx"] is True
         assert m["upx_commands"] == "--brute" and m["sz_level"] == "Ultra"
-        assert window.settings.get("Main", "IntegrateContextMenu") == "1"
         assert window.act_lang_en.isChecked() is True
         assert window.project.use_upx is True
 
@@ -1766,7 +1767,8 @@ class TestGuiFlagsAndOptionsDialogs:
         opts.update({"lang": "Chinese", "upx_commands": "--best --all-methods",
                      "7z_path": "C:\\7z.exe"})
         dlg = OptionsDialog(None, settings, opts)
-        assert len(dlg.checks) == 6
+        assert len(dlg.checks) == 5
+        assert "integrate_context" not in dlg.checks
         assert dlg.cmb_lang.count() == len(LANG_ITEMS) == 2
         assert [dlg.cmb_lang.itemData(i) for i in range(2)] == ["Chinese", "English"]
         for chk in dlg.checks.values():
@@ -1804,10 +1806,11 @@ class TestPresetDialog:
         p = SFXProject()
         p.win_title = "TITLE_QA"
         p.begin_prompt = "BEGIN_QA"
+        nb = len(BUILTIN_PRESETS)
         dlg = PresetManagerDialog(None, settings, p)
-        assert dlg.list.count() == 2
+        assert dlg.list.count() == 2 + nb
         dlg.on_add()
-        assert dlg.list.count() == 3
+        assert dlg.list.count() == 3 + nb
         added = settings.load_presets()[-1]
         assert added["Name"] == "QA_PRESET"
         for key, attr in PRESET_MAP.items():
@@ -1840,7 +1843,7 @@ class TestPresetDialog:
         dlg.list.setCurrentRow(0)  # _reload 会清空选中态
         dlg.on_delete()
         assert len(settings.load_presets()) == 1
-        assert dlg.list.count() == 1
+        assert dlg.list.count() == 1 + len(BUILTIN_PRESETS)
 
     def test_preset_export_import_roundtrip(self, qapp, monkeypatch, settings, tmp_path):
         out = tmp_path / "p.sfxpreset"
@@ -1854,7 +1857,7 @@ class TestPresetDialog:
         # 导入
         boxes2 = Boxes(monkeypatch, files=[str(out)])
         dlg.on_import()
-        assert dlg.list.count() == 3
+        assert dlg.list.count() == 3 + len(BUILTIN_PRESETS)
         assert settings.load_presets()[-1]["Title"] == "Title"
 
     def test_preset_import_bad_file_and_bad_json(self, qapp, monkeypatch, settings, tmp_path):
@@ -1869,7 +1872,47 @@ class TestPresetDialog:
         boxes2 = Boxes(monkeypatch, files=[str(wrong)])
         dlg.on_import()
         assert any(m[0] == "warning" for m in boxes2.messages)
-        assert dlg.list.count() == 2
+        assert dlg.list.count() == 2 + len(BUILTIN_PRESETS)
+
+    # ---------- 内置方案（只读）----------
+    def test_builtin_presets_present_and_readonly(self, qapp, monkeypatch, settings):
+        boxes = Boxes(monkeypatch)
+        dlg = PresetManagerDialog(None, settings, SFXProject())
+        nb = len(BUILTIN_PRESETS)
+        assert nb >= 3
+        assert dlg.list.count() == 2 + nb
+        # 内置项位于用户预置之后；不可删除/改名
+        last = dlg.list.count() - 1
+        dlg.list.setCurrentRow(last)
+        d = dlg._current_preset()
+        assert dlg._is_builtin(d) is True
+        dlg.on_delete()
+        dlg.on_rename()
+        assert len(settings.load_presets()) == 2  # 用户预置未受影响
+        assert dlg.list.count() == 2 + nb
+        assert any(m[0] == "information" for m in boxes.messages)
+
+    def test_builtin_preset_apply_writes_project(self, qapp, monkeypatch, settings):
+        Boxes(monkeypatch)
+        p = SFXProject()
+        dlg = PresetManagerDialog(None, settings, p)
+        last = dlg.list.count() - 1
+        dlg.list.setCurrentRow(last)
+        dlg.on_apply()
+        assert dlg.result() == QDialog.Accepted
+        target = BUILTIN_PRESETS[-1]
+        for key, attr in PRESET_MAP.items():
+            assert getattr(p, attr) == target.get(key, ""), key
+
+    def test_builtin_preset_name_follows_language(self, qapp, monkeypatch, settings):
+        old = TR.get_lang()
+        try:
+            TR.set_lang("en")
+            dlg = PresetManagerDialog(None, settings, SFXProject())
+            last = dlg.list.count() - 1
+            assert dlg.list.item(last).text() == BUILTIN_PRESETS[-1]["NameEn"]
+        finally:
+            TR.set_lang(old)
 
 
 class TestArchiveEditDialog:

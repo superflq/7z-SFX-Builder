@@ -87,6 +87,9 @@ def split_sfx(exe_path: str, work_dir: str | None = None) -> dict | None:
     if cfg_text is None:
         return None
     work = work_dir or get_work_dir()
+    # 调用方传入自定义工作目录时可能尚不存在（默认目录由 get_work_dir 创建），
+    # 统一确保目录存在，避免 FileNotFoundError。
+    os.makedirs(work, exist_ok=True)
 
     # 配置区起点（供模块切分使用）
     hdr_idx = data.find(CFG_HEADER.encode("utf-8"))

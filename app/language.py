@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.2.0.2 (Python 版)",
+        "app_title": "7z SFX Builder v3.2.0.3 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -119,7 +119,6 @@ LANG = {
         "opts_title": "程序选项",
         "opts_grp_prog": "程序相关",
         "opts_automod": "如果载入配置无模块信息，自动使用默认模块",
-        "opts_integrate": "集成到系统右键菜单",
         "opts_grp_sfx": "自解压创建相关",
         "opts_novers": "不创建空白版本信息条目",
         "opts_autosfx": "未指定路径时，在压缩文件目录中创建自解压文件",
@@ -236,6 +235,7 @@ LANG = {
 
         "preset_export": "导出分享...", "preset_import": "导入...",
         "preset_share_tip": "分享：预置可导出为 .sfxpreset 文件给他人导入；完整工程模板用「另存为」保存 .cfg（含 7zSFXBuilder_* 附加行）即可分享。",
+        "preset_builtin_readonly": "这是随软件附带的内置方案，可直接应用或导出分享，但不能修改或删除。",
         "preset_exported": "已导出到：\n{}",
         "preset_bad_file": "不是有效的预置分享文件。",
         "preset_imported": "导入的预置",
@@ -256,7 +256,7 @@ LANG = {
         "msg_saved_ok": "已保存至： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.2.0.2 (Python Edition)",
+        "app_title": "7z SFX Builder v3.2.0.3 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
@@ -361,7 +361,6 @@ LANG = {
         "opts_title": "Program Options",
         "opts_grp_prog": "Program",
         "opts_automod": "Auto use default module when config has no module info",
-        "opts_integrate": "Integrate into system context menu",
         "opts_grp_sfx": "SFX creation",
         "opts_novers": "Do not create empty version info entries",
         "opts_autosfx": "Create SFX in archive folder when path not specified",
@@ -466,6 +465,7 @@ LANG = {
 
         "preset_export": "Export...", "preset_import": "Import...",
         "preset_share_tip": "Sharing: export a preset as a .sfxpreset file for others to import; share a full project template by saving it as a .cfg (with 7zSFXBuilder_* lines) via Save As.",
+        "preset_builtin_readonly": "This is a built-in scheme. You can apply or export it, but cannot modify or delete it.",
         "preset_exported": "Exported to:\n{}",
         "preset_bad_file": "Not a valid preset sharing file.",
         "preset_imported": "Imported preset",

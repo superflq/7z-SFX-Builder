@@ -557,6 +557,27 @@ class TestExtractConfigText(unittest.TestCase):
         from app import sfx_splitter
         self.assertIsNone(sfx_splitter.extract_config_text(b"MZ" + b"\x00" * 64))
 
+    def test_split_sfx_creates_custom_work_dir(self):
+        """split_sfx 传入不存在的自定义工作目录时应自动创建（健壮性回归）。"""
+        import tempfile, shutil
+        from app import sfx_splitter
+        tmp = tempfile.mkdtemp(prefix="qa_split_dir_")
+        try:
+            exe = os.path.join(tmp, "fake.exe")
+            raw = (b"MZ" + b"\x00" * 16 + CFG_HEADER.encode("utf-8")
+                   + b"\nTitle=\"T\"\n" + CFG_FOOTER.encode("utf-8")
+                   + b"7z\xbc\xaf\x27\x1c" + b"\x00" * 32)
+            with open(exe, "wb") as f:
+                f.write(raw)
+            work = os.path.join(tmp, "not_exist_yet", "sfx_files")
+            self.assertFalse(os.path.exists(work))
+            parts = sfx_splitter.split_sfx(exe, work_dir=work)
+            self.assertTrue(os.path.isdir(work))
+            self.assertIsNotNone(parts)
+            for k in ("module", "archive", "config"):
+                self.assertTrue(os.path.isfile(parts[k]), k)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

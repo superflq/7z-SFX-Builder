@@ -625,8 +625,6 @@ class MainWindow(QMainWindow):
 
     def on_options(self):
         opts = self.settings.load_main()
-        opts["integrate_context"] = \
-            self.settings.get("Main", "IntegrateContextMenu", "0") == "1"
         dlg = OptionsDialog(self, self.settings, opts)
         dlg.exec()
         if dlg.options:
@@ -634,10 +632,6 @@ class MainWindow(QMainWindow):
             pos = self.geometry()
             merged["x"], merged["y"] = pos.x(), pos.y()
             self.settings.save_main(merged)
-            # 集成右键菜单：仅存设置（注册表实现留待后续版本）
-            self.settings.set("Main", "IntegrateContextMenu",
-                              1 if dlg.options["integrate_context"] else 0)
-            self.settings.save()
             # 语言切换不热生效；但菜单勾选状态应与刚保存的值保持一致
             new_lang = merged.get("lang", "Chinese")
             self.act_lang_zh.setChecked(new_lang != "English")

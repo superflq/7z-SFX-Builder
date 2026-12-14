@@ -41,6 +41,20 @@ WARN_SOFT = "#fff6e8"
 DANGER = "#dc2626"
 DANGER_SOFT = "#fdecec"
 
+# ---- 质感层（v3.2.1：材质与立体感，不改布局尺寸） ----
+# 主按钮：自上而下的冷蓝渐变 + 深色下缘，模拟轻微凸起的立体感
+ACCENT_GRAD_TOP = "#3b82f6"
+ACCENT_GRAD_BOT = "#2563eb"
+ACCENT_GRAD_HOVER_TOP = "#2563eb"
+ACCENT_GRAD_HOVER_BOT = "#1d4ed8"
+ACCENT_EDGE = "#1d4ed8"          # 按钮下缘描边，强化体积
+# 卡片 / 顶栏：极浅冷白渐变，替代纯平的 #ffffff，制造细腻的光影层次
+CARD_GRAD_TOP = "#ffffff"
+CARD_GRAD_BOT = "#fbfcff"
+BAR_GRAD_TOP = "#ffffff"
+BAR_GRAD_BOT = "#f7f8fb"
+TITLE_INK = "#334155"            # 分组标题柔化，减少纯黑的生硬感
+
 QSS = f"""
 * {{
     font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
@@ -48,7 +62,8 @@ QSS = f"""
     color: {TEXT};
 }}
 QMainWindow {{
-    background: {BG};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {BAR_GRAD_BOT}, stop:1 {BG});
 }}
 QDialog {{
     background: {SURFACE};   /* 对话框统一白底，与页签 pane 一致，卡片靠边框分层 */
@@ -83,7 +98,8 @@ QLabel#danger {{ color: {DANGER}; font-weight: 600; }}
 
 /* ---------- 卡片容器 ---------- */
 QWidget#card {{
-    background: {SURFACE};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {CARD_GRAD_TOP}, stop:1 {CARD_GRAD_BOT});
     border: 1px solid {BORDER};
     border-radius: 10px;
 }}
@@ -183,21 +199,26 @@ QPushButton:disabled {{
     background: {BG};
 }}
 QPushButton#primary {{
-    background: {ACCENT};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {ACCENT_GRAD_TOP}, stop:1 {ACCENT_GRAD_BOT});
     color: white;
-    border: 1px solid {ACCENT};   /* 常态即 1px，focus 时只换色不涨尺寸 */
+    border: 1px solid {ACCENT_EDGE};
+    border-bottom: 2px solid {ACCENT_EDGE};   /* 下缘加深 = 凸起质感 */
     border-radius: 7px;
     padding: 7px 18px;
     font-weight: 700;
 }}
 QPushButton#primary:hover {{
-    background: {ACCENT_HOVER};
-    border-color: {ACCENT_HOVER};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {ACCENT_GRAD_HOVER_TOP}, stop:1 {ACCENT_GRAD_HOVER_BOT});
+    border: 1px solid {ACCENT_PRESSED};
+    border-bottom: 2px solid {ACCENT_PRESSED};
     color: white;
 }}
 QPushButton#primary:pressed {{
     background: {ACCENT_PRESSED};
-    border-color: {ACCENT_PRESSED};
+    border: 1px solid {ACCENT_PRESSED};
+    border-bottom: 2px solid {ACCENT_PRESSED};   /* 保持 2px 下缘，仅变深色，无尺寸跳动 */
     color: white;
 }}
 QPushButton#primary:focus {{
@@ -239,16 +260,20 @@ QPushButton#iconBtn:focus {{
 }}
 /* 列表页「添加」主按钮：每屏唯一的高频主操作 */
 QPushButton#listPrimary {{
-    background: {ACCENT};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {ACCENT_GRAD_TOP}, stop:1 {ACCENT_GRAD_BOT});
     color: white;
-    border: 1px solid {ACCENT};
+    border: 1px solid {ACCENT_EDGE};
+    border-bottom: 2px solid {ACCENT_EDGE};
     border-radius: 6px;
     padding: 6px 14px;
     font-weight: 600;
 }}
 QPushButton#listPrimary:hover {{
-    background: {ACCENT_HOVER};
-    border-color: {ACCENT_HOVER};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {ACCENT_GRAD_HOVER_TOP}, stop:1 {ACCENT_GRAD_HOVER_BOT});
+    border: 1px solid {ACCENT_PRESSED};
+    border-bottom: 2px solid {ACCENT_PRESSED};
     color: white;
 }}
 QPushButton#listPrimary:pressed {{
@@ -307,7 +332,8 @@ QToolButton:focus {{
     border-color: {ACCENT};
 }}
 QToolBar {{
-    background: {SURFACE};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {BAR_GRAD_TOP}, stop:1 {BAR_GRAD_BOT});
     border-bottom: 1px solid {BORDER};
     spacing: 2px;
     padding: 4px 8px;
@@ -318,7 +344,8 @@ QToolBar::separator {{
     margin: 4px 6px;
 }}
 QMenuBar {{
-    background: {SURFACE};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {BAR_GRAD_TOP}, stop:1 {BAR_GRAD_BOT});
     border-bottom: 1px solid {BORDER};
 }}
 QMenuBar::item {{
@@ -370,7 +397,8 @@ QTabBar::tab {{
     border-top-right-radius: 8px;
 }}
 QTabBar::tab:selected {{
-    background: {SURFACE};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {CARD_GRAD_TOP}, stop:1 {CARD_GRAD_BOT});
     color: {ACCENT};
     border: 1px solid {BORDER};
     border-bottom: 2px solid {ACCENT};      /* 现代感下划线指示条 */
@@ -413,7 +441,8 @@ QTreeView::item:focus, QListView::item:focus, QTableView::item:focus {{
     border: 1px solid {ACCENT};
 }}
 QHeaderView::section {{
-    background: {BG};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {CARD_GRAD_TOP}, stop:1 {BAR_GRAD_BOT});
     border: none;
     border-bottom: 1px solid {BORDER_STRONG};
     padding: 6px 8px;
@@ -464,14 +493,16 @@ QCheckBox::indicator:hover {{
     background: {ACCENT_SOFT};
 }}
 QCheckBox::indicator:checked {{
-    background: {ACCENT};
-    border-color: {ACCENT};
-    /* 不引用 Qt5 内置 qrc 对勾资源；纯色填充在 Qt6/PySide6 下稳定可见 */
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {ACCENT_GRAD_TOP}, stop:1 {ACCENT_GRAD_BOT});
+    border-color: {ACCENT_EDGE};
+    /* 不引用 Qt5 内置 qrc 对勾资源；渐变实心块在 Qt6/PySide6 下稳定可见 */
     image: none;
 }}
 QCheckBox::indicator:checked:hover {{
-    background: {ACCENT_HOVER};
-    border-color: {ACCENT_HOVER};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {ACCENT_GRAD_HOVER_TOP}, stop:1 {ACCENT_GRAD_HOVER_BOT});
+    border-color: {ACCENT_PRESSED};
 }}
 QCheckBox::indicator:disabled {{
     background: {BG};
@@ -505,13 +536,14 @@ QRadioButton::indicator:disabled {{
 
 /* ---------- 分组框：白卡片 + 深色 600 标题（标题落在卡片外留白区，蓝色只留给交互态） ---------- */
 QGroupBox {{
-    background: {SURFACE};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {CARD_GRAD_TOP}, stop:1 {CARD_GRAD_BOT});
     border: 1px solid {BORDER};
     border-radius: 10px;
     margin-top: 0px;              /* 标题移入卡片内，不再悬浮于边框外 */
     padding: 28px 14px 14px 14px; /* 顶部留出标题行空间 */
     font-weight: 600;
-    color: {TEXT};
+    color: {TITLE_INK};
 }}
 QGroupBox::title {{
     subcontrol-origin: padding;
@@ -519,9 +551,9 @@ QGroupBox::title {{
     left: 14px;
     top: 6px;
     padding: 0 2px;
-    color: {TEXT};
+    color: {TITLE_INK};           /* 柔化墨色，减少纯黑生硬感 */
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
 }}
 QGroupBox:disabled {{
     color: {TEXT_MUTED};
@@ -557,7 +589,8 @@ QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
 
 /* ---------- 状态栏 / 提示 ---------- */
 QStatusBar {{
-    background: {SURFACE};
+    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
+                  stop:0 {CARD_GRAD_TOP}, stop:1 {BAR_GRAD_BOT});
     border-top: 1px solid {BORDER};
     color: {TEXT_SUB};
 }}

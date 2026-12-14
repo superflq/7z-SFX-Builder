@@ -1,4 +1,4 @@
-"""程序选项对话框（6 项复选 + 界面语言 + 7z.exe 路径 + UPX + 导出设置）。
+"""程序选项对话框（5 项复选 + 界面语言 + 7z.exe 路径 + UPX + 导出设置）。
 
 约定：OptionsDialog.get_options(parent, settings, opts: dict)
 -> 对话框实例或 None；Accepted 时读取 dlg.options（dict，键与
@@ -19,7 +19,6 @@ from ui.widgets import PathInput
 
 OPT_CHECKS = [
     ("auto_select_module", "opts_automod"),
-    ("integrate_context", "opts_integrate"),
     ("ignore_empty_vers", "opts_novers"),
     ("auto_sfx_path", "opts_autosfx"),
     ("overwrite_sfx", "opts_owsfx"),
@@ -42,8 +41,8 @@ class OptionsDialog(QDialog):
         grp_prog = QGroupBox(TR("opts_grp_prog"))
         lay_p = QFormLayout(grp_prog)
         self.checks = {}
-        # 程序相关两项
-        for attr, key in OPT_CHECKS[:2]:
+        # 程序相关项
+        for attr, key in OPT_CHECKS[:1]:
             chk = QCheckBox(TR(key))
             chk.setChecked(bool(opts.get(attr)))
             lay_p.addRow(chk)
@@ -66,7 +65,7 @@ class OptionsDialog(QDialog):
 
         grp_sfx = QGroupBox(TR("opts_grp_sfx"))
         lay_s = QFormLayout(grp_sfx)
-        for attr, key in OPT_CHECKS[2:]:
+        for attr, key in OPT_CHECKS[1:]:
             chk = QCheckBox(TR(key))
             chk.setChecked(bool(opts.get(attr)))
             lay_s.addRow(chk)
