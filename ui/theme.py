@@ -48,6 +48,28 @@ def _check_icon_path() -> str:
 
 _CHECK_ICON = _check_icon_path()
 
+# 下拉框箭头：Qt6 下用 CSS border 画三角形会被渲染成"小方块+短线"，
+# 识别度差（用户截图反馈）。改用内联 PNG 标准 V 形箭头，落盘后由 QSS 引用。
+_COMBO_ARROW_PNG_B64 = (
+    "iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAACXBIWXMAAA9hAAAPYQGoP6dp"
+    "AAAAqElEQVQ4je3RLQ7CQBCG4XeWpoIDlEvU1OExtU2Q1DcciOBBErCYeg7QS5QjEHYX0/KzbFeSkPRz+2XmSSYLY/4v8v5YrtYXINZi8tNue/UtFGWVTKw6A7fDfjPve+XMxUAWWVUXZZX4kMiqGsi62Wc+IC0mF2gspC7WIxZSgUaLyQdP8y3cxSwA3M49/QtyMaDt6tkQMgh5MEJIEHphcrTINPSTY36cB7UoT7jaw4zqAAAAAElFTkSuQmCC"
+)
+
+
+def _combo_arrow_path() -> str:
+    """把内嵌下拉箭头写到临时目录并返回 QSS 可用的绝对路径（正斜杠）。"""
+    try:
+        path = _os.path.join(_tempfile.gettempdir(), "sfx_builder_combo_arrow_18.png")
+        if not _os.path.isfile(path):
+            with open(path, "wb") as fh:
+                fh.write(_base64.b64decode(_COMBO_ARROW_PNG_B64))
+        return path.replace("\\", "/")
+    except Exception:
+        return ""
+
+
+_COMBO_ARROW = _combo_arrow_path()
+
 # ---- 基础色板（与原主题一致，保持视觉连续性） ----
 ACCENT = "#2563eb"
 ACCENT_HOVER = "#1d4ed8"
@@ -178,16 +200,21 @@ QPlainTextEdit[readOnly="true"] {{
 
 QComboBox::drop-down {{
     border: none;
-    width: 22px;
+    width: 24px;
+    subcontrol-origin: padding;
+    subcontrol-position: right center;
 }}
 QComboBox::down-arrow {{
-    image: none;
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-top: 5px solid {TEXT_SUB};
-    width: 0;
-    height: 0;
-    margin-right: 8px;
+    /* 标准 V 形箭头（内联 PNG），不再用 CSS border 三角形（Qt6 会画成方块） */
+    image: url({_COMBO_ARROW});
+    width: 18px;
+    height: 18px;
+    margin-right: 3px;
+}}
+QComboBox::drop-down:hover {{
+    background: {ACCENT_SOFT};
+    border-top-right-radius: 5px;
+    border-bottom-right-radius: 5px;
 }}
 QComboBox QAbstractItemView {{
     background: {SURFACE};
@@ -361,6 +388,20 @@ QToolButton:pressed, QToolButton:checked {{
 }}
 QToolButton:focus {{
     border-color: {ACCENT};
+}}
+/* 「总览」页的路径操作按钮：放大图标 + 2 字短标签，hover 有明确反馈 */
+QToolButton#iconBtn {{
+    padding: 4px 8px;
+    min-height: 30px;
+    font-size: 13px;
+}}
+QToolButton#iconBtn:hover {{
+    background: {ACCENT_SOFT};
+    border-color: {BORDER_STRONG};
+}}
+QToolButton#iconBtn:checked {{
+    background: #dbe4f8;
+    border-color: {BORDER_STRONG};
 }}
 QToolBar {{
     background: qlineargradient(x1:0,y1:0, x2:0,y2:1,

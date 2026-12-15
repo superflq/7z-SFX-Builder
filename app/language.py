@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.2.0.7 (Python 版)",
+        "app_title": "7z SFX Builder v3.2.0.8 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -20,7 +20,7 @@ LANG = {
         # 标签页
         "tab_main": "主菜单", "tab_titletext": "标题\\文本", "tab_dialogs": "对话框",
         "tab_run": "运行", "tab_delete": "删除", "tab_shortcuts": "快捷方式",
-        "tab_env": "环境设置", "tab_output": "配置脚本", "tab_sfxfile": "自解压文件",
+        "tab_env": "环境设置", "tab_output": "配置脚本", "tab_sfxfile": "自解压文件总览",
         # 主菜单页
         "grp_overwrite": "替换模式：",
         "om_all": "全部（默认）", "om_skip": "跳过已有文件", "om_old": "仅替换旧文件",
@@ -53,6 +53,9 @@ LANG = {
         "chk_add_path": "添加路径到配置文件",
         "btn_open_mainpath": "打开主路径", "btn_run_test": "运行测试",
         "btn_edit_archive": "压缩文件的修改", "btn_replace": "浏览替换",
+        # 模块操作按钮的 2 字短标签（图标+文字，悬浮提示仍为完整动作名）
+        "act_test": "测试", "act_open": "打开", "act_replace": "替换",
+        "act_edit": "修改", "act_info": "信息",
         "lbl_cfgscript": "当前配置脚本：",
         "desc_sfxname": "最终生成的自解压文件（exe）保存位置；「浏览」可更改输出目录与文件名，「运行测试」直接运行该文件。",
         "desc_archive": "打开自解压文件时自动解出的内嵌压缩包 sfx.7z；可增加/删除/移动内容或整体替换后用于重新打包。",
@@ -256,7 +259,7 @@ LANG = {
         "msg_saved_ok": "已保存至： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.2.0.7 (Python Edition)",
+        "app_title": "7z SFX Builder v3.2.0.8 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
@@ -270,7 +273,7 @@ LANG = {
         "tb_preset": "Manage Presets", "tb_makesfx": "Create SFX", "tb_opts": "Program Options",
         "tab_main": "Main", "tab_titletext": "Title\\Text", "tab_dialogs": "Dialogs",
         "tab_run": "Run", "tab_delete": "Delete", "tab_shortcuts": "Shortcuts",
-        "tab_env": "Environment", "tab_output": "Config Script", "tab_sfxfile": "SFX File",
+        "tab_env": "Environment", "tab_output": "Config Script", "tab_sfxfile": "SFX Overview",
         "grp_overwrite": "Overwrite mode:",
         "om_all": "All (default)", "om_skip": "Skip existing files", "om_old": "Overwrite if older",
         "grp_install": "Install mode:",
@@ -298,6 +301,8 @@ LANG = {
         "chk_add_path": "Add path to config file",
         "btn_open_mainpath": "Open folder", "btn_run_test": "Run test",
         "btn_edit_archive": "Edit archive", "btn_replace": "Replace...",
+        "act_test": "Test", "act_open": "Open", "act_replace": "Replace",
+        "act_edit": "Edit", "act_info": "Info",
         "lbl_cfgscript": "Current config script:",
         "desc_sfxname": "Where the final SFX exe is saved; Browse changes the output folder and file name, Run test executes it.",
         "desc_archive": "The embedded archive (sfx.7z) extracted when opening an SFX; add/remove/move entries or fully replace its content before repacking.",

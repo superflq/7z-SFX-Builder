@@ -84,10 +84,12 @@ class MainWindow(QMainWindow):
         self.tab_output = TabOutput(self.project)
         self.tab_sfx = TabSfxFile(self.project)
         self.tab_dialogs.window_ref = self
+        # 「自解压文件总览」是全局入口（4 个路径 + 生成按钮 + 状态栏配置脚本），
+        # 置于第 1 个页签；其余配置页依次在后。
         self.tabs_widgets = [
-            self.tab_main, self.tab_title, self.tab_dialogs, self.tab_run,
-            self.tab_delete, self.tab_shortcuts, self.tab_env, self.tab_output,
-            self.tab_sfx,
+            self.tab_sfx, self.tab_main, self.tab_title, self.tab_dialogs,
+            self.tab_run, self.tab_delete, self.tab_shortcuts, self.tab_env,
+            self.tab_output,
         ]
         for tab in self.tabs_widgets:
             tab.changed.connect(self._on_tab_changed)
@@ -214,9 +216,9 @@ class MainWindow(QMainWindow):
     def _build_central(self):
         self.tabwidget = QTabWidget()
         for tab, key in zip(self.tabs_widgets, (
-                "tab_main", "tab_titletext", "tab_dialogs", "tab_run",
-                "tab_delete", "tab_shortcuts", "tab_env", "tab_output",
-                "tab_sfxfile")):
+                "tab_sfxfile", "tab_main", "tab_titletext", "tab_dialogs",
+                "tab_run", "tab_delete", "tab_shortcuts", "tab_env",
+                "tab_output")):
             self.tabwidget.addTab(tab, TR(key))
         self.setCentralWidget(self.tabwidget)
 

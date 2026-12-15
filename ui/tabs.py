@@ -599,19 +599,20 @@ class TabOutput(BaseTab):
 
 
 class TabSfxFile(BaseTab):
-    """自解压文件页。
+    """自解压文件总览页（第 1 个页签）。
 
-    布局（对齐原版 v2.5.0.5 并重述功能说明）：
+    布局：
     - 自解压文件组（顺序）：
-      ① 自解压文件输出路径（运行测试 / 打开主路径 / 浏览——可改输出目录与文件名）
-      ② 7z 解压文件（压缩文件的修改 / 打开主路径 / 浏览替换）
-      ③ 自解压模块（sfx 信息展示 / 打开主路径 / 浏览替换）
-      ④ 自解压文件图标（打开主路径 / 浏览替换；实时预览当前图标）
-    - 三个动作按钮 / 固定的当前配置脚本行
-    注：待打包文件清单由「压缩文件的修改」对话框管理（对齐原版 _GUI_ArcInfo，
-    主界面不设清单）。底部「当前配置脚本」行兼作外部配置文件入口。
-    排版规约：每个条目为「标题+勾选框同行 / 说明 / 输入行」三段结构，全部放进
-    QScrollArea——窗口高度不足时不挤压输入框，而是出现滚动条。
+      ① 自解压文件输出路径（测试 / 打开 / 替换）
+      ② 7z 解压文件（修改 / 打开 / 替换）
+      ③ 自解压模块（信息 / 打开 / 替换）
+      ④ 自解压文件图标（打开 / 替换 + 实时预览）
+    - 三个动作按钮 / 全局状态栏的当前配置脚本行
+    排版规约：每个模块为「标题+勾选框 / 输入行+操作按钮」两段结构；
+    - 长说明收进标题的悬浮提示（ToolTip），不占垂直空间；
+    - 勾选框右对齐到输入行右边框（QGridLayout 第 0 列）；
+    - 操作按钮用「图标 + 2 字短标签」，完整动作名保留在 ToolTip。
+    全部放进 QScrollArea——窗口高度不足时出现滚动条而非挤压控件。
     """
 
     make_requested = Signal()
@@ -641,78 +642,64 @@ class TabSfxFile(BaseTab):
         grp = QGroupBox(TR("grp_sfxfile"))
         form = QVBoxLayout(grp)
         form.setContentsMargins(12, 6, 12, 10)
-        form.setSpacing(8)
-
-        def _check_box():
-            chk = QCheckBox(TR("chk_add_path"))
-            self._hook(chk.toggled)
-            return chk
+        form.setSpacing(10)
 
         # ① 自解压文件输出路径（第一个）
-        lbl1 = self._header_row(form, "lbl_sfxpath")
-        self.chk_name = _check_box()
-        lbl1.addWidget(self.chk_name)
-        lbl1.addStretch(1)
-        form.addWidget(self._desc_label("desc_sfxname"))
+        g1 = self._module_grid(form)
+        head1, self.chk_name = self._header_row("lbl_sfxpath", "desc_sfxname")
+        g1.addWidget(head1, 0, 0)
         self.inp_name, btns_name = self._make_path_row(
-            form, mode="save", filters=TR("filter_exe"),
+            g1, 1, mode="save", filters=TR("filter_exe"),
             buttons=("play", "folder_open", "folder"))
         btns_name["play"].clicked.connect(self.on_run_output)
         btns_name["folder_open"].clicked.connect(
             lambda: self._open_dir_of(self.inp_name.text()))
 
         # ② 7z 解压文件
-        lbl2 = self._header_row(form, "lbl_archive")
-        self.chk_arc = _check_box()
-        lbl2.addWidget(self.chk_arc)
-        lbl2.addStretch(1)
-        form.addWidget(self._desc_label("desc_archive"))
+        g2 = self._module_grid(form)
+        head2, self.chk_arc = self._header_row("lbl_archive", "desc_archive")
+        g2.addWidget(head2, 0, 0)
         self.inp_arc, btns_arc = self._make_path_row(
-            form, filters=TR("filter_7z"),
+            g2, 1, filters=TR("filter_7z"),
             buttons=("compress", "folder_open", "folder"))
         btns_arc["compress"].clicked.connect(self.on_edit_archive)
         btns_arc["folder_open"].clicked.connect(
             lambda: self._open_dir_of(self.inp_arc.text()))
 
         # ③ 自解压模块
-        lbl3 = self._header_row(form, "lbl_sfxmod")
-        self.chk_mod = _check_box()
-        lbl3.addWidget(self.chk_mod)
-        lbl3.addStretch(1)
-        form.addWidget(self._desc_label("desc_module"))
+        g3 = self._module_grid(form)
+        head3, self.chk_mod = self._header_row("lbl_sfxmod", "desc_module")
+        g3.addWidget(head3, 0, 0)
         self.inp_mod, btns_mod = self._make_path_row(
-            form, filters=TR("filter_sfx"),
+            g3, 1, filters=TR("filter_sfx"),
             buttons=("info", "folder_open", "folder"))
         btns_mod["info"].clicked.connect(self.on_module_info)
         btns_mod["folder_open"].clicked.connect(
             lambda: self._open_dir_of(self.inp_mod.text()))
 
         # ④ 自解压文件图标
-        lbl4 = self._header_row(form, "lbl_sfxicon")
-        self.chk_icon = _check_box()
-        lbl4.addWidget(self.chk_icon)
-        lbl4.addStretch(1)
-        form.addWidget(self._desc_label("desc_icon"))
-        icon_row = QHBoxLayout()
+        g4 = self._module_grid(form)
+        head4, self.chk_icon = self._header_row("lbl_sfxicon", "desc_icon")
+        g4.addWidget(head4, 0, 0)
         self.inp_icon = QLineEdit()
+        self.inp_icon.setMinimumHeight(30)
         self._hook(self.inp_icon.textChanged)
-        icon_row.addWidget(self.inp_icon, 1)
-        btn_icon_open = self._tool_btn("folder_open", "btn_open_mainpath")
+        g4.addWidget(self.inp_icon, 1, 0)
+        btn_icon_open = self._tool_btn("folder_open", "btn_open_mainpath", "act_open")
         btn_icon_open.clicked.connect(
             lambda: self._open_dir_of(self.inp_icon.text()))
-        btn_icon_browse = self._tool_btn("swap", "btn_replace")
+        btn_icon_browse = self._tool_btn("swap", "btn_replace", "act_replace")
         btn_icon_browse.clicked.connect(
             lambda: self._browse_into(self.inp_icon, TR("filter_ico")))
-        icon_row.addWidget(btn_icon_open)
-        icon_row.addWidget(btn_icon_browse)
+        g4.addWidget(btn_icon_open, 1, 1)
+        g4.addWidget(btn_icon_browse, 1, 2)
         self.icon_preview = QLabel()
         self.icon_preview.setFixedSize(40, 40)
         self.icon_preview.setAlignment(Qt.AlignCenter)
         self.icon_preview.setObjectName("iconPreview")
-        icon_row.addWidget(self.icon_preview)
-        form.addLayout(icon_row)
+        g4.addWidget(self.icon_preview, 1, 3)
         self.inp_icon.textChanged.connect(self._update_icon_preview)
-        form.addSpacing(12)
+        form.addSpacing(8)
         col.addWidget(grp, 1)
 
         # ---------- 动作按钮 + 当前配置脚本（不随滚动，固定在底部） ----------
@@ -761,54 +748,80 @@ class TabSfxFile(BaseTab):
     # ------------------------------------------------------------------
     # 行构建辅助
     # ------------------------------------------------------------------
-    def _header_row(self, form: QVBoxLayout, label_key: str) -> QHBoxLayout:
-        """标题行：h2 分区标题（走 QSS，与对话框标题统一），勾选框由调用方追加。"""
-        row = QHBoxLayout()
+    @staticmethod
+    def _module_grid(form: QVBoxLayout) -> QGridLayout:
+        """模块网格：第 0 列 = 标题/勾选框与输入框同宽；后续列放操作按钮。
+
+        标题行只占第 0 列，勾选框右对齐后自然与下方输入框右边框对齐；
+        QGridLayout 各列宽由第 1 行的输入框/按钮共同决定。
+        """
+        grid = QGridLayout()
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(6)
+        grid.setVerticalSpacing(6)
+        grid.setColumnStretch(0, 1)
+        form.addLayout(grid)
+        return grid
+
+    def _header_row(self, label_key: str, desc_key: str):
+        """标题行：长说明移入悬浮提示；勾选框右对齐到输入框右边框。"""
+        head = QWidget()
+        row = QHBoxLayout(head)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+        desc = TR(desc_key)
         lbl = QLabel(TR(label_key))
         lbl.setObjectName("h2")
+        lbl.setToolTip(desc)
         row.addWidget(lbl)
-        row.addSpacing(10)
-        form.addLayout(row)
-        return row
+        row.addStretch(1)
+        chk = QCheckBox(TR("chk_add_path"))
+        self._hook(chk.toggled)
+        row.addWidget(chk)
+        head.setToolTip(desc)   # 悬浮标题行空白处也能看到说明
+        return head, chk
 
-    def _desc_label(self, key: str, indent: int = 0) -> QLabel:
-        lbl = QLabel(TR(key))
-        lbl.setObjectName("caption")
-        lbl.setContentsMargins(indent, 0, 0, 0)
-        lbl.setWordWrap(True)
-        return lbl
-
-    def _tool_btn(self, icon: str, tip_key: str) -> QToolButton:
+    def _tool_btn(self, icon: str, tip_key: str,
+                  short_key: str | None = None) -> QToolButton:
+        """彩色图标按钮：默认仅图标；传 short_key 则显示 2 字短标签。"""
         b = QToolButton()
         b.setObjectName("iconBtn")
-        b.setIcon(get_icon(icon, 16))
+        b.setIcon(get_icon(icon, 22))
+        b.setIconSize(QSize(22, 22))
         b.setToolTip(TR(tip_key))
+        if short_key:
+            b.setText(TR(short_key))
+            b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         return b
 
-    def _make_path_row(self, form: QVBoxLayout, mode="file", filters="",
+    def _make_path_row(self, grid: QGridLayout, row: int, mode="file", filters="",
                        buttons=("folder_open", "folder")):
-        """构建「行编辑 + 右侧按钮组」。
+        """在网格第 row 行构建「输入框 + 图标文字按钮组」。
 
         buttons 中的 "folder"（浏览）按 mode 打开文件/保存对话框并把所选
         路径写入行编辑；其余按钮（compress/info/play/folder_open/swap）
         返回给调用方自行接线。
         返回 (edit_lineedit, buttons_dict)。
         """
-        row = QHBoxLayout()
-        row.setSpacing(6)
         edit = QLineEdit()
-        edit.setMinimumHeight(26)
+        edit.setMinimumHeight(30)
         self._hook(edit.textChanged)
-        row.addWidget(edit, 1)
+        grid.addWidget(edit, row, 0)
         buttons_d = {}
-        spec = {"compress": "btn_edit_archive", "info": "sfxinfo_title",
-                "play": "btn_run_test", "folder_open": "btn_open_mainpath",
-                "swap": "btn_replace", "folder": "browse"}
-        for name in buttons:
-            b = self._tool_btn(name, spec[name])
+        spec = {
+            "compress": ("btn_edit_archive", "act_edit"),
+            "info": ("sfxinfo_title", "act_info"),
+            "play": ("btn_run_test", "act_test"),
+            "folder_open": ("btn_open_mainpath", "act_open"),
+            "swap": ("btn_replace", "act_replace"),
+            "folder": ("browse", "act_replace"),
+        }
+        for col, name in enumerate(buttons, 1):
+            tip_key, short_key = spec[name]
+            b = self._tool_btn(name, tip_key, short_key)
             b.setFocusPolicy(Qt.TabFocus)
             buttons_d[name] = b
-            row.addWidget(b)
+            grid.addWidget(b, row, col)
         browse = buttons_d.get("folder")
         if browse is not None:
             def _browse():
@@ -820,7 +833,6 @@ class TabSfxFile(BaseTab):
                 if path:
                     edit.setText(path)
             browse.clicked.connect(_browse)
-        form.addLayout(row)
         return edit, buttons_d
 
     # ------------------------------------------------------------------
