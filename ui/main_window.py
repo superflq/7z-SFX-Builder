@@ -4,8 +4,10 @@ from __future__ import annotations
 import os
 import webbrowser
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QDragEnterEvent, QDropEvent
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import (
+    QAction, QDragEnterEvent, QDropEvent, QFontMetrics,
+)
 from PySide6.QtWidgets import (
     QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMenu, QMessageBox,
     QScrollArea, QStatusBar, QTabWidget, QVBoxLayout, QWidget,
@@ -49,6 +51,9 @@ class MainWindow(QMainWindow):
         self._build_statusbar()
         self._build_central()
         self._fit_window_size()
+        # 构造期字体/样式尚未最终结算，tabBar().sizeHint() 偏小约 60px，
+        # 首帧事件循环后按真实字体再算一次，避免末页签被滚动箭头藏起。
+        QTimer.singleShot(0, self._fit_window_size)
         self.setAcceptDrops(True)
         self._update_title()
         self.rebuild_mru_menu()
@@ -227,8 +232,17 @@ class MainWindow(QMainWindow):
         """
         tw = self.tabwidget
         avail = self.screen().availableGeometry()
+        bar = tw.tabBar()
+        # 构造期 sizeHint() 尚未按最终字体结算会偏小；用当前字体逐项实测
+        # 文字宽 + QSS 内边距/间距/边框(共 36px) 得保守下限，取较大者兜底，
+        # 保证「9 个页签一行放得下」在 show 前后都成立。
+        fm = QFontMetrics(bar.font())
+        tab_w_est = sum(
+            fm.horizontalAdvance(bar.tabText(i)) + 36
+            for i in range(bar.count())
+        )
         page_w = max(t.sizeHint().width() for t in self.tabs_widgets)
-        bar_w = tw.tabBar().sizeHint().width() + 24  # 标签栏两侧边距
+        bar_w = max(bar.sizeHint().width(), tab_w_est) + 24  # 标签栏两侧边距
         chrome_w = 16                                 # 页面左右边框 + 余量
 
         def _page_height(tab) -> int:
