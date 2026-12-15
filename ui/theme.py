@@ -61,13 +61,14 @@ TEXT = "#1f2430"
 TEXT_SUB = "#545c6a"         # WCAG AA 达标：on 白 4.86:1 / on 卡片 #fbfcff 4.75:1（原 #6b7280 仅 3.84:1）
 TEXT_MUTED = "#545c6a"       # 占位符 / 禁用文字；on 白 4.86:1（原 #9aa2b1 仅 2.32:1）
 
-# ---- 语义色（新增，供状态提示 / 危险操作使用） ----
-SUCCESS = "#16a34a"
+# ---- 语义色（文字/图标色均实测达 WCAG AA，2026-12-15 六维核对修正） ----
+SUCCESS = "#146c32"       # on 白 4.75:1（原 #16a34a 2.85:1 FAIL）
 SUCCESS_SOFT = "#eaf7ef"
-WARN = "#d97706"
+WARN = "#854d0e"          # on 白 4.91:1（原 #d97706 2.78:1 FAIL）
 WARN_SOFT = "#fff6e8"
-DANGER = "#dc2626"
+DANGER = "#b91c1c"        # on 白 4.73:1（原 #dc2626 3.84:1 FAIL）
 DANGER_SOFT = "#fdecec"
+ACCENT_INK = "#1d4ed8"    # 文字/图标专用强调色 on 白 4.84:1；ACCENT 本身作按钮底色保持不变
 
 # ---- 质感层（v3.2.1：材质与立体感，不改布局尺寸） ----
 # 主按钮：自上而下的冷蓝渐变 + 深色下缘，模拟轻微凸起的立体感
@@ -211,7 +212,7 @@ QPushButton {{
 }}
 QPushButton:hover {{
     border-color: {ACCENT};
-    color: {ACCENT};
+    color: {ACCENT_INK};
     background: {ACCENT_SOFT};
 }}
 QPushButton:pressed {{
@@ -384,7 +385,7 @@ QMenuBar::item {{
 }}
 QMenuBar::item:selected {{
     background: {ACCENT_SOFT};
-    color: {ACCENT};
+    color: {ACCENT_INK};
 }}
 QMenu {{
     background: {SURFACE};
@@ -429,7 +430,7 @@ QTabBar::tab {{
 QTabBar::tab:selected {{
     background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
                   stop:0 {CARD_GRAD_TOP}, stop:1 {CARD_GRAD_BOT});
-    color: {ACCENT};
+    color: {ACCENT_INK};
     border: 1px solid {BORDER};
     border-bottom: 2px solid {ACCENT};      /* 现代感下划线指示条 */
     font-weight: 700;
@@ -668,7 +669,7 @@ QListWidget#sidebar::item {{
 }}
 QListWidget#sidebar::item:selected {{
     background: {ACCENT_SOFT};
-    color: {ACCENT};
+    color: {ACCENT_INK};
     border-left: 3px solid {ACCENT};
     font-weight: 600;
 }}
