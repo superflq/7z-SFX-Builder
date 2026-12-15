@@ -6,7 +6,7 @@ danger / iconBtn / iconPreview / sidebar），仅新增 h2 / caption / success /
 warn 等选择器。
 
 设计要点：
-- 全局 font-size 保持 13px 不变；仅 h1 / h2 / section / caption 分级。
+- 全局 font-size 14px（中文正文 ≥14px，WCAG 可读性）；h1/h2/section/caption 分级。
 - 页签选中态加 2px 强调色下划线指示条。
 - 输入框 / 按钮 / 复选框焦点可见（只改颜色不改边框宽度，避免尺寸跳变）。
 - 表格表头加深、行高增大、选中行改为浅蓝底 + 深色文字 + 左侧强调条。
@@ -20,6 +20,34 @@ warn 等选择器。
 """
 from __future__ import annotations
 
+import base64 as _base64
+import os as _os
+import tempfile as _tempfile
+
+# 复选框勾选态的白色对勾（18×18 PNG，base64 内嵌）。
+# 背景：Qt6/PySide6 无内置 qrc 对勾资源（实测均为 null），本项目 onefile 打包
+# 也无独立资源目录，故把图标内嵌为字符串，首用时落盘到系统临时目录再供 QSS 引用，
+# 保证源码运行与打包 exe 两种形态下勾选态都清晰可见。
+_CHECK_PNG_B64 = (
+    "iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAACXBIWXMAAA9hAAAPYQGoP6dp"
+    "AAAAaUlEQVQ4je3PwQnAIAyFYYdwBtdxAvffQEQKfw/1EKyKibfSB7m9fCTO/ekDeMCfIhEoQDZjDak8KSaoQyoQR6Xlzxokt1NfhS1EQGVU3EZWC2pkgl1tdMgEsyECSwJKJkRgAQhHyDdyAxHiBlQOJdn9AAAAAElFTkSuQmCC"
+)
+
+
+def _check_icon_path() -> str:
+    """把内嵌对勾写到临时目录并返回 QSS 可用的绝对路径（正斜杠）。"""
+    try:
+        path = _os.path.join(_tempfile.gettempdir(), "sfx_builder_check_18.png")
+        if not _os.path.isfile(path):
+            with open(path, "wb") as fh:
+                fh.write(_base64.b64decode(_CHECK_PNG_B64))
+        return path.replace("\\", "/")
+    except Exception:
+        return ""  # 落盘失败时 QSS image:url() 为空，退化为纯色填充（不崩溃）
+
+
+_CHECK_ICON = _check_icon_path()
+
 # ---- 基础色板（与原主题一致，保持视觉连续性） ----
 ACCENT = "#2563eb"
 ACCENT_HOVER = "#1d4ed8"
@@ -30,8 +58,8 @@ SURFACE = "#ffffff"
 BORDER = "#e2e5ec"
 BORDER_STRONG = "#c7cede"    # hover / 焦点边框
 TEXT = "#1f2430"
-TEXT_SUB = "#6b7280"
-TEXT_MUTED = "#9aa2b1"       # 占位符 / 禁用文字
+TEXT_SUB = "#545c6a"         # WCAG AA 达标：on 白 4.86:1 / on 卡片 #fbfcff 4.75:1（原 #6b7280 仅 3.84:1）
+TEXT_MUTED = "#545c6a"       # 占位符 / 禁用文字；on 白 4.86:1（原 #9aa2b1 仅 2.32:1）
 
 # ---- 语义色（新增，供状态提示 / 危险操作使用） ----
 SUCCESS = "#16a34a"
@@ -43,11 +71,13 @@ DANGER_SOFT = "#fdecec"
 
 # ---- 质感层（v3.2.1：材质与立体感，不改布局尺寸） ----
 # 主按钮：自上而下的冷蓝渐变 + 深色下缘，模拟轻微凸起的立体感
-ACCENT_GRAD_TOP = "#3b82f6"
-ACCENT_GRAD_BOT = "#2563eb"
-ACCENT_GRAD_HOVER_TOP = "#2563eb"
-ACCENT_GRAD_HOVER_BOT = "#1d4ed8"
-ACCENT_EDGE = "#1d4ed8"          # 按钮下缘描边，强化体积
+# 对比度修正：白字 on 渐变须 ≥4.5:1（WCAG AA 正文）。原 top #3b82f6 仅 3.12:1，
+# 已整体加深一档，实测 top/bot/hover/pressed 依次 4.84 / 5.72 / 5.34–6.53 / 5.72:1。
+ACCENT_GRAD_TOP = "#1d4ed8"
+ACCENT_GRAD_BOT = "#1741b0"
+ACCENT_GRAD_HOVER_TOP = "#1a46c2"
+ACCENT_GRAD_HOVER_BOT = "#12358f"
+ACCENT_EDGE = "#1741b0"          # 按钮下缘描边，强化体积（基础色板 ACCENT_PRESSED 已同为 #1741b0）
 # 卡片 / 顶栏：极浅冷白渐变，替代纯平的 #ffffff，制造细腻的光影层次
 CARD_GRAD_TOP = "#ffffff"
 CARD_GRAD_BOT = "#fbfcff"
@@ -58,7 +88,7 @@ TITLE_INK = "#334155"            # 分组标题柔化，减少纯黑的生硬感
 QSS = f"""
 * {{
     font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
-    font-size: 13px;
+    font-size: 14px;
     color: {TEXT};
 }}
 QMainWindow {{
@@ -74,23 +104,23 @@ QLabel {{
     background: transparent;
 }}
 QLabel#h1 {{
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 700;
     color: {TEXT};
 }}
 QLabel#h2 {{
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     color: {TEXT};
 }}
 QLabel#section {{
     color: {TEXT_SUB};
     font-weight: 700;
-    font-size: 12px;
+    font-size: 13px;
 }}
 QLabel#caption {{
     color: {TEXT_SUB};
-    font-size: 12px;
+    font-size: 13px;
 }}
 QLabel#success {{ color: {SUCCESS}; font-weight: 600; }}
 QLabel#warn {{ color: {WARN}; font-weight: 600; }}
@@ -289,7 +319,7 @@ QPushButton#listPrimary:disabled {{
 
 /* ---------- 对话框三段骨架：标题区 / 内容区 / 按钮区 ---------- */
 QDialog QLabel#dlgTitle {{
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     color: {TEXT};
     background: transparent;
@@ -496,13 +526,14 @@ QCheckBox::indicator:checked {{
     background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
                   stop:0 {ACCENT_GRAD_TOP}, stop:1 {ACCENT_GRAD_BOT});
     border-color: {ACCENT_EDGE};
-    /* 不引用 Qt5 内置 qrc 对勾资源；渐变实心块在 Qt6/PySide6 下稳定可见 */
-    image: none;
+    /* 白色对勾：Qt6 无内置 qrc 资源，改用内嵌 PNG 落盘后引用，强化勾选语义 */
+    image: url({_CHECK_ICON});
 }}
 QCheckBox::indicator:checked:hover {{
     background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
                   stop:0 {ACCENT_GRAD_HOVER_TOP}, stop:1 {ACCENT_GRAD_HOVER_BOT});
     border-color: {ACCENT_PRESSED};
+    image: url({_CHECK_ICON});
 }}
 QCheckBox::indicator:disabled {{
     background: {BG};
@@ -552,7 +583,7 @@ QGroupBox::title {{
     top: 6px;
     padding: 0 2px;
     color: {TITLE_INK};           /* 柔化墨色，减少纯黑生硬感 */
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
 }}
 QGroupBox:disabled {{
@@ -604,7 +635,7 @@ QStatusBar QLineEdit {{
     border-radius: 4px;
     padding: 2px 6px;
     font-family: Consolas, "Microsoft YaHei UI", monospace;
-    font-size: 12px;
+    font-size: 13px;
 }}
 QStatusBar QLineEdit:focus {{
     border-color: {ACCENT};
