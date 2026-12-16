@@ -162,7 +162,7 @@ QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QComboBox {{
     background: {SURFACE};
     border: 1px solid {BORDER};
     border-radius: 6px;
-    padding: 5px 8px;
+    padding: 4px 8px;
     selection-background-color: {ACCENT};
     selection-color: white;
 }}
@@ -213,8 +213,8 @@ QComboBox::down-arrow {{
 }}
 QComboBox::drop-down:hover {{
     background: {ACCENT_SOFT};
-    border-top-right-radius: 5px;
-    border-bottom-right-radius: 5px;
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
 }}
 QComboBox QAbstractItemView {{
     background: {SURFACE};
@@ -262,8 +262,8 @@ QPushButton#primary {{
     color: white;
     border: 1px solid {ACCENT_EDGE};
     border-bottom: 2px solid {ACCENT_EDGE};   /* 下缘加深 = 凸起质感 */
-    border-radius: 7px;
-    padding: 7px 18px;
+    border-radius: 8px;
+    padding: 8px 20px;
     font-weight: 700;
 }}
 QPushButton#primary:hover {{
@@ -371,7 +371,7 @@ QLabel#iconPreview {{
     border-radius: 6px;
 }}
 
-/* ---------- 工具栏 / 菜单 ---------- */
+/* ---------- 工具栏 / 菜单：浅灰平底降权，让白色内容区成为视觉主角 ---------- */
 QToolButton {{
     background: transparent;
     border: 1px solid transparent;   /* 预留 1px：focus/hover 不引起尺寸跳变 */
@@ -404,8 +404,7 @@ QToolButton#iconBtn:checked {{
     border-color: {BORDER_STRONG};
 }}
 QToolBar {{
-    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
-                  stop:0 {BAR_GRAD_TOP}, stop:1 {BAR_GRAD_BOT});
+    background: {BAR_GRAD_BOT};
     border-bottom: 1px solid {BORDER};
     spacing: 2px;
     padding: 4px 8px;
@@ -416,13 +415,13 @@ QToolBar::separator {{
     margin: 4px 6px;
 }}
 QMenuBar {{
-    background: qlineargradient(x1:0,y1:0, x2:0,y2:1,
-                  stop:0 {BAR_GRAD_TOP}, stop:1 {BAR_GRAD_BOT});
+    background: {BAR_GRAD_BOT};
     border-bottom: 1px solid {BORDER};
+    color: {TEXT_SUB};
 }}
 QMenuBar::item {{
-    padding: 5px 10px;
-    border-radius: 5px;
+    padding: 6px 12px;
+    border-radius: 6px;
 }}
 QMenuBar::item:selected {{
     background: {ACCENT_SOFT};
@@ -435,8 +434,8 @@ QMenu {{
     padding: 5px;
 }}
 QMenu::item {{
-    padding: 6px 26px 6px 12px;
-    border-radius: 5px;
+    padding: 6px 24px 6px 12px;
+    border-radius: 6px;
 }}
 QMenu::item:selected {{
     background: {ACCENT};
@@ -460,7 +459,7 @@ QTabWidget::pane {{
 }}
 QTabBar::tab {{
     background: transparent;
-    padding: 7px 16px;
+    padding: 8px 16px;
     margin-right: 2px;
     color: {TEXT_SUB};
     border: 1px solid transparent;
@@ -542,7 +541,7 @@ QProgressBar {{
 }}
 QProgressBar::chunk {{
     background: {ACCENT};
-    border-radius: 5px;
+    border-radius: 4px;
 }}
 
 /* ---------- 复选框 / 单选框 ---------- */
@@ -614,14 +613,14 @@ QGroupBox {{
     border: 1px solid {BORDER};
     border-radius: 10px;
     margin-top: 0px;              /* 标题移入卡片内，不再悬浮于边框外 */
-    padding: 28px 14px 14px 14px; /* 顶部留出标题行空间 */
+    padding: 28px 12px 12px 12px; /* 顶部留出标题行空间 */
     font-weight: 600;
     color: {TITLE_INK};
 }}
 QGroupBox::title {{
     subcontrol-origin: padding;
     subcontrol-position: top left;
-    left: 14px;
+    left: 12px;
     top: 6px;
     padding: 0 2px;
     color: {TITLE_INK};           /* 柔化墨色，减少纯黑生硬感 */
@@ -691,7 +690,7 @@ QToolTip {{
     background: #2a2f3a;
     color: white;
     border: 1px solid #3c4352;
-    border-radius: 5px;
+    border-radius: 6px;
     padding: 6px 8px;
 }}
 
@@ -702,9 +701,9 @@ QListWidget#sidebar {{
     border-radius: 8px;
 }}
 QListWidget#sidebar::item {{
-    padding: 8px 14px;
-    margin: 2px 6px;
-    border-radius: 7px;
+    padding: 8px 12px;
+    margin: 2px 4px;
+    border-radius: 8px;
     border-left: 3px solid transparent;
     color: {TEXT_SUB};
 }}

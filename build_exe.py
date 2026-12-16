@@ -151,8 +151,13 @@ def _write_default_ini() -> None:
     print(f"[配置] Settings.ini -> {ini}（{'新建' if created else '已存在'}，自检通过）")
 
 
-def main() -> int:
-    """执行 PyInstaller 打包并组装发布目录；成功返回 0，失败返回 1。"""
+def main(onedir: bool = False) -> int:
+    """执行 PyInstaller 打包并组装发布目录；成功返回 0，失败返回 1。
+
+    onedir=False（默认）：onefile 单文件 exe，启动需自解压、稍慢但单文件便携。
+    onedir=True：目录版（exe + _internal/），免去自解压、启动显著更快，
+    适合本机常驻使用；发布目录结构相同（exe 与 3rdParty/Settings.ini 同级）。
+    """
     try:
         from PyInstaller.__main__ import run as pyinstaller_run
     except ImportError:
@@ -166,7 +171,6 @@ def main() -> int:
     args = [
         ENTRY,
         "--name", APP_NAME,
-        "--onefile",
         "--noconsole",
         "--icon", os.path.join(ROOT, "Icon", "icon.ico"),
         "--distpath", DIST_DIR,
@@ -175,30 +179,47 @@ def main() -> int:
         "--clean",
         "--noconfirm",
     ]
+    if not onedir:
+        args.insert(args.index("--name") + 2, "--onefile")
     for mod in EXCLUDE_MODULES:
         args += ["--exclude-module", mod]
     print("[打包] PyInstaller 参数：", " ".join(args))
     with _hide_unused_qt_binaries():
         pyinstaller_run(args)
 
-    src_exe = os.path.join(DIST_DIR, f"{APP_NAME}.exe")
-    if not os.path.isfile(src_exe):
-        print(f"[错误] PyInstaller 未产出 exe：{src_exe}")
-        return 1
+    if onedir:
+        # onedir 模式：PyInstaller 直接把 exe + _internal/ 输出到 RELEASE_DIR
+        src_exe = os.path.join(RELEASE_DIR, f"{APP_NAME}.exe")
+        if not os.path.isfile(src_exe):
+            print(f"[错误] PyInstaller 未产出 exe：{src_exe}")
+            return 1
+        exe = src_exe
+    else:
+        src_exe = os.path.join(DIST_DIR, f"{APP_NAME}.exe")
+        if not os.path.isfile(src_exe):
+            print(f"[错误] PyInstaller 未产出 exe：{src_exe}")
+            return 1
 
-    # 组装发布目录：onefile exe 移入与 3rdParty/Settings.ini 同级
-    os.makedirs(RELEASE_DIR, exist_ok=True)
-    exe = os.path.join(RELEASE_DIR, f"{APP_NAME}.exe")
-    shutil.move(src_exe, exe)
+        # 组装发布目录：onefile exe 移入与 3rdParty/Settings.ini 同级
+        os.makedirs(RELEASE_DIR, exist_ok=True)
+        exe = os.path.join(RELEASE_DIR, f"{APP_NAME}.exe")
+        shutil.move(src_exe, exe)
 
     _write_default_ini()
     _copy_resource("3rdParty")
 
     size_mb = os.path.getsize(exe) / (1024 * 1024)
-    print(f"[完成] exe：{exe}（{size_mb:.1f} MB）")
+    kind = "onedir 目录版" if onedir else "onefile 单文件"
+    print(f"[完成] exe（{kind}）：{exe}（{size_mb:.1f} MB）")
     print(f"[完成] 发布目录：{RELEASE_DIR}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import argparse
+
+    _ap = argparse.ArgumentParser(description="构建发布 exe（默认 onefile 单文件版）")
+    _ap.add_argument("--onedir", action="store_true",
+                     help="构建目录版（exe + _internal/，启动更快）")
+    _args = _ap.parse_args()
+    sys.exit(main(onedir=_args.onedir))

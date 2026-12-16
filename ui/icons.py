@@ -77,6 +77,9 @@ ICONS = {
     "swap": _svg(C_TEAL, '<path d="M4 7h13l-3-3M20 17H7l3 3"/><path d="M4 7v3M20 17v-3"/>'),
     "package": _svg(C_ORANGE, '<path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M12 11v8M4.5 7.5L12 11l7.5-3.5"/><path d="M12 3v4"/>').replace('stroke-width="1.8"', 'stroke-width="2.2"'),
     "shield_check": _svg(C_GREEN, '<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
+    # 页签校验徽标：实心圆点（error 红 / warn 黄），size 建议 10-12
+    "dot_error": '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="{c}"/></svg>'.replace("{c}", C_RED),
+    "dot_warn": '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="{c}"/></svg>'.replace("{c}", "#d97706"),
 }
 
 

@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGroupBox, QHBoxLayout,
     QGridLayout, QLabel, QMessageBox, QPushButton, QScrollArea, QVBoxLayout,
@@ -70,11 +71,17 @@ class GuiFlagsDialog(QDialog):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.NoFrame)
+        # 内容宽度由下方按真实文本实测设定；正常宽度下无横向滚动条，
+        # 屏幕过窄时保留滚动条兜底（优先完整显示而不是截断）。
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         inner = QWidget()
         lay = QVBoxLayout(inner)
         lay.setContentsMargins(4, 4, 4, 4)
 
-        # 15 项 GUIFlags（两列网格，降低窗口高度）
+        # 15 项 GUIFlags（两列网格，降低窗口高度）。
+        # 注意排布方向：必须「两列 × 8 行」（i//2 行、i%2 列）；
+        # 旧实现写成 2 行 × 8 列，每列宽度被最长中文标签撑大 8 倍，
+        # 对话框超出屏幕后出现横向滚动条并截断文字（六维验收 P1）。
         grp_gf = QGroupBox("GUIFlags")
         gf_grid = QGridLayout(grp_gf)
         gf_grid.setHorizontalSpacing(24)
@@ -84,7 +91,7 @@ class GuiFlagsDialog(QDialog):
         for i, bit in enumerate(GM_BITS):
             chk = QCheckBox(labels[i] if i < len(labels) else str(bit))
             chk.setChecked(bool(gm & bit))
-            gf_grid.addWidget(chk, i % 2, i // 2)
+            gf_grid.addWidget(chk, i // 2, i % 2)
             self.gm_checks.append((bit, chk))
         lay.addWidget(grp_gf)
 
@@ -104,6 +111,13 @@ class GuiFlagsDialog(QDialog):
         lay.addStretch(1)
         scroll.setWidget(inner)
         outer.addWidget(scroll, 1)
+
+        # 对话框宽度按两列复选框的真实文本宽度实测；正常屏幕下完整显示、
+        # 无横向滚动条；屏幕过窄时允许滚动条兜底（不截断文字）。
+        self._scroll = scroll
+        self._inner = inner
+        self._fit_width()
+        QTimer.singleShot(0, self._fit_width)   # 首帧字体结算后再精算一次
 
         # 档案管理
         if self.settings is not None:
@@ -129,6 +143,13 @@ class GuiFlagsDialog(QDialog):
         outer.addWidget(box)
 
     # ---- 档案 ----
+    def _fit_width(self):
+        """按内容实测宽度调整对话框（不超屏幕；过窄时滚动条兜底）。"""
+        avail_w = self.screen().availableGeometry().width() - 80
+        content_w = self._inner.minimumSizeHint().width() + 48
+        self.setMinimumWidth(480)
+        self.resize(max(480, min(content_w, avail_w)), self.sizeHint().height())
+
     def _reload_archives(self):
         self.cmb_arch.clear()
         items = self.settings.load_gmflags()

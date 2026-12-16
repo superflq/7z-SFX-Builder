@@ -57,6 +57,8 @@ class MainWindow(QMainWindow):
         self.setAcceptDrops(True)
         self._update_title()
         self.rebuild_mru_menu()
+        # 启动即显示校验徽标：让「还差什么才能构建」在第一眼可见
+        self._update_tab_badges()
 
     # ------------------------------------------------------------------
     # 初始化
@@ -90,6 +92,11 @@ class MainWindow(QMainWindow):
             self.tab_sfx, self.tab_main, self.tab_title, self.tab_dialogs,
             self.tab_run, self.tab_delete, self.tab_shortcuts, self.tab_env,
             self.tab_output,
+        ]
+        # 与 tabs_widgets 平行的页签属性名（实时校验徽标按此定位页签）
+        self._tab_attrs = [
+            "tab_sfx", "tab_main", "tab_title", "tab_dialogs", "tab_run",
+            "tab_delete", "tab_shortcuts", "tab_env", "tab_output",
         ]
         for tab in self.tabs_widgets:
             tab.changed.connect(self._on_tab_changed)
@@ -228,9 +235,9 @@ class MainWindow(QMainWindow):
         宽度取「最宽页签内容」与「标签栏一行总宽」的较大者——真实字体
         （微软雅黑）下 9 个标签的总宽可能超过页签内容宽度，漏算会导致
         标签栏溢出、部分页签被滚动箭头藏起。
-        高度取各页签 minimumSizeHint（紧凑可行下限，内容不裁切），避免
-        按偏好高度撑出超出屏幕的窗口。
-        全部在运行时按当前字体/DPI 实测，不硬编码像素。
+        高度取各页签滚动区内部 body 的实际需要（构造期 sizeHint 未按
+        最终字体/QSS 结算会偏小，因此用估算上界兜底），再叠加 chrome
+        高度，确保新页面内容不裁切。全部在运行时按当前环境实测，不硬编码。
         """
         tw = self.tabwidget
         avail = self.screen().availableGeometry()
@@ -248,12 +255,16 @@ class MainWindow(QMainWindow):
         chrome_w = 16                                 # 页面左右边框 + 余量
 
         def _page_height(tab) -> int:
-            # 带滚动区的页签（主菜单 / 自解压文件）：tab 的 minimumSizeHint
+            # 带滚动区的页签（主菜单 / 自解压文件总览）：tab 的 minimumSizeHint
             # 只是滚动容器的下限（约 68px），要用内部 body 的实际高度，
             # 否则窗口最小高度过小、内容显示不全。
             scroll = tab.findChild(QScrollArea)
             if scroll is not None and scroll.widget() is not None:
-                return scroll.widget().sizeHint().height()
+                body = scroll.widget().sizeHint().height()
+                # 构造期 QSS/字体尚未结算，body 的 sizeHint 可能偏小；
+                # 按行高估算上界（标题 24px + 输入行 40px + 间距 16px），取较大者。
+                est = 4 * 40 + 60 + 100  # 4 个输入行 + 标题区 + 说明/间距余量
+                return max(body, est)
             return tab.minimumSizeHint().height()
 
         page_h = max(_page_height(t) for t in self.tabs_widgets)
@@ -263,7 +274,7 @@ class MainWindow(QMainWindow):
             + self.menuBar().sizeHint().height()
             + self.toolbar.sizeHint().height()
             + self.statusBar().sizeHint().height()
-            + 16                                # 余量
+            + 24                                # 余量（覆盖 chrome 各部件先后的尺寸微差）
         )
         min_w = min(max(page_w, bar_w) + chrome_w, avail.width() - 40)
         min_h = min(page_h + chrome_h, avail.height() - 60)
@@ -309,6 +320,30 @@ class MainWindow(QMainWindow):
                 return
         basic, _ = build_config(self.project)
         self.tab_output.set_text(basic)
+        self._update_tab_badges()
+
+    def _update_tab_badges(self):
+        """页签实时校验徽标：error 红点 / warn 黄点，定位到归属页签。"""
+        from PySide6.QtGui import QIcon
+
+        from app.config_validator import validate_project_detailed
+        rank = {"warn": 1, "error": 2}
+        worst: dict[str, str] = {}
+        try:
+            issues = validate_project_detailed(self.project, self.app_dir)
+        except Exception:
+            issues = []
+        for lv, _msg, attr in issues:
+            if attr and rank.get(lv, 0) > rank.get(worst.get(attr, ""), -1):
+                worst[attr] = lv
+        for i, attr in enumerate(self._tab_attrs):
+            lv = worst.get(attr)
+            if lv == "error":
+                self.tabwidget.setTabIcon(i, get_icon("dot_error", 12))
+            elif lv == "warn":
+                self.tabwidget.setTabIcon(i, get_icon("dot_warn", 12))
+            else:
+                self.tabwidget.setTabIcon(i, QIcon())
 
     def _reset_project(self):
         fresh = SFXProject()
@@ -550,15 +585,37 @@ class MainWindow(QMainWindow):
     def dragEnterEvent(self, event: QDragEnterEvent):
         urls = event.mimeData().urls()
         if urls and any(u.toLocalFile().lower().endswith(
-                (".ini", ".txt", ".exe", ".7z", ".001", ".sfx")) for u in urls):
+                (".ini", ".txt", ".exe", ".7z", ".001", ".sfx"))
+                or os.path.isdir(u.toLocalFile()) for u in urls):
             event.acceptProposedAction()
 
     def dropEvent(self, event: QDropEvent):
-        for url in event.mimeData().urls():
-            path = url.toLocalFile()
+        paths = [u.toLocalFile() for u in event.mimeData().urls()]
+        self.ingest_dropped_paths(paths)
+
+    def ingest_dropped_paths(self, paths: list) -> None:
+        """处理拖入路径：文件夹加入待打包清单，其余按扩展名走 open_file。"""
+        folders = []
+        for path in paths:
+            if os.path.isdir(path):
+                folders.append(path)   # 文件夹 -> 待打包清单
+                continue
             if path.lower().endswith((".ini", ".txt", ".exe", ".7z", ".001", ".sfx")):
                 self.open_file(path)
                 break
+        if folders:
+            added = 0
+            for folder in folders:
+                folder = os.path.normpath(os.path.abspath(folder))
+                if folder not in self.project.files_to_archive:
+                    self.project.files_to_archive.append(folder)
+                    added += 1
+            if added:
+                self.update_output()
+                self.dirty = True
+                self._update_title()
+                self._set_status(TR("msg_drop_folder", added,
+                                    len(self.project.files_to_archive)))
 
     # ------------------------------------------------------------------
     # 构建（T15）

@@ -47,7 +47,10 @@
 - **构建全流程**：7z 打包（或用现成压缩包）→ 生成配置文本 → 更换图标 → 写入版本信息 → UPX 压缩 → 模块 + 配置 + 压缩包二进制拼接为 EXE。
 - **不卡顿**：构建在 `QThread` 后台线程执行，进度对话框提供本地化步骤日志；失败键映射为可读错误提示。
 - **TEST.SFX 预览**：按分类调用 `TEST.SFX -sfxtest:D:*` 实测对话框效果。
-- **文件管理**：打开/重新打开/保存/另存为/关闭、MRU 历史文件、拖拽 `.ini`/`.txt`/`.exe` 打开、未保存修改确认。
+- **文件管理**：打开/重新打开/保存/另存为/关闭、MRU 历史文件、拖拽 `.ini`/`.txt`/`.exe` 打开、拖拽文件夹加入待打包清单、未保存修改确认。
+- **实时校验徽标**：构建前校验器按页签归属实时标注问题——页签上显示红点（error，阻断构建）或黄点（warn，可继续），无需点「生成」即可发现配置缺陷。
+- **诊断包导出**：构建失败时可在进度对话框一键导出 zip 诊断包（程序/环境信息、构建配置、步骤日志），方便远程排查。
+- **命令行无界面构建**：`7z SFX Builder.exe --cli 配置.ini [-o 输出.exe] [--check] [--quiet]`，复用与 GUI 相同的构建引擎，适合脚本与批处理；退出码：0 成功 / 1 校验阻断 / 2 构建失败 / 3 配置无效 / 4 参数错误。
 - **预置管理器**：保存/应用/重命名/删除对话框文本预置，持久化于 `Settings.ini` 的 `Preset_N` 节。
 - **程序选项**：默认模块、空版本信息忽略、自动 SFX 路径、覆盖现有文件、7z.exe 路径、导出 Settings.ini 副本等。
 - **中英双语**：设置菜单或「程序选项 → 界面语言」切换语言（默认中文，重启生效），全部界面文案经语言字典本地化。
@@ -80,7 +83,8 @@ zip 解压后顶层为 `7z SFX Builder/`，内含：
 
 ```bash
 pip install PySide6 pyinstaller
-python build_exe.py
+python build_exe.py              # onefile 单文件版（默认）
+python build_exe.py --onedir     # 目录版：启动更快，exe 与 _internal/ 同级
 ```
 
 产物位于 `dist/7z SFX Builder/`，内含 `7z SFX Builder.exe` 及同级的 `Settings.ini`、`3rdParty\`，结构与 Releases 中的 zip 完全一致。脚本内部使用 PyInstaller `--onefile --noconsole` 打包（图标内嵌 exe 资源、窗口图标直接读 exe），排除 tkinter/PyQt 等无关库并规避 Qt 冗余依赖（QtQuick/Qml/Pdf/Network/软件渲染 opengl32sw），再自动把仓库内入库的第三方资源复制到发布目录。onefile 模式下每次启动需短暂解压到临时目录，启动稍慢属正常现象。

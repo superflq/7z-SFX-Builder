@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.2.0.8 (Python 版)",
+        "app_title": "7z SFX Builder v3.5.0.0 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -257,9 +257,13 @@ LANG = {
         "col_position": "位置",
         "msg_preset_empty": "没有可用的预置。",
         "msg_saved_ok": "已保存至： {}",
+        "msg_drop_folder": "已加入待打包清单 {} 项（共 {} 项）",
+        "diag_export": "导出诊断包",
+        "diag_done": "诊断包已导出：\n{}",
+        "diag_fail": "诊断包导出失败： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.2.0.8 (Python Edition)",
+        "app_title": "7z SFX Builder v3.5.0.0 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
@@ -489,6 +493,10 @@ LANG = {
         "col_position": "Position",
         "msg_preset_empty": "No presets available.",
         "msg_saved_ok": "Saved to: {}",
+        "msg_drop_folder": "{} folder(s) added to the archive list ({} total)",
+        "diag_export": "Export Diagnostics",
+        "diag_done": "Diagnostics exported:\n{}",
+        "diag_fail": "Failed to export diagnostics: {}",
     },
 }
 

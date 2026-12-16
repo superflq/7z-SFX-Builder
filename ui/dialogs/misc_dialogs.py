@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import copy
 import os
+import platform
 import subprocess
+import zipfile
 
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QMessageBox,
+    QDialog, QDialogButtonBox, QFileDialog, QHBoxLayout, QLabel, QMessageBox,
     QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout, QWidget,
 )
 
@@ -82,6 +84,7 @@ class BuildProgressDialog(QDialog):
         self.setWindowTitle(TR("msfx_title"))
         self.setMinimumWidth(520)
         self.exe_path = ""
+        self._last_err = ""
         lay = QVBoxLayout(self)
         self.bar = QProgressBar()
         self.bar.setRange(0, STEP_COUNT)
@@ -93,6 +96,12 @@ class BuildProgressDialog(QDialog):
         lay.addWidget(self.log_view, 1)
         btn_row = QHBoxLayout()
         btn_row.addStretch(1)
+        # 构建失败后出现：导出诊断包（版本/环境/配置/日志 zip），便于远程支持
+        self.btn_diag = QPushButton(TR("diag_export"))
+        self.btn_diag.setIcon(self._icon("save"))
+        self.btn_diag.clicked.connect(self.on_export_diagnostics)
+        self.btn_diag.setVisible(False)
+        btn_row.addWidget(self.btn_diag)
         self.btn_open = QPushButton(TR("open_file_location"))
         self.btn_open.setObjectName("primary")
         self.btn_open.setIcon(self._icon("folder"))
@@ -134,9 +143,51 @@ class BuildProgressDialog(QDialog):
         self.btn_close.setEnabled(True)
 
     def on_fail(self, err_key: str):
+        self._last_err = err_key
         tr_key = ERROR_TEXT.get(err_key, err_key)
         QMessageBox.critical(self, TR("error"), TR(tr_key))
+        self.btn_diag.setVisible(True)
         self.btn_close.setEnabled(True)
+
+    def on_export_diagnostics(self):
+        """导出诊断包 zip：程序/环境信息 + 构建配置 + 步骤日志。"""
+        p = self.worker.project
+        app_dir = self.worker.app_dir
+        module = os.path.join(app_dir, "3rdParty", "Modules",
+                              p.default_module + ".sfx") if p.use_default_module \
+            else p.sfx_module
+        sevenzip = os.path.join(app_dir, "3rdParty", "7z.exe")
+        upx = os.path.join(app_dir, "3rdParty", "UPX", "upx.exe")
+        info = "\r\n".join([
+            "7z SFX Builder 诊断包 / Diagnostics",
+            f"时间: {__import__('datetime').datetime.now().isoformat(timespec='seconds')}",
+            f"程序: {TR('app_title')}",
+            f"系统: {platform.platform()}",
+            f"app_dir: {app_dir}",
+            f"错误键: {self._last_err or '-'}",
+            f"默认模块: {module}  存在={os.path.isfile(module) if module else False}",
+            f"7z.exe: {sevenzip}  存在={os.path.isfile(sevenzip)}",
+            f"upx.exe: {upx}  存在={os.path.isfile(upx)}",
+            "",
+            "---- 构建日志 ----",
+            self.log_view.toPlainText(),
+        ])
+        path, _ = QFileDialog.getSaveFileName(
+            self, TR("diag_export"), "sfx_diagnostics.zip", "ZIP (*.zip)")
+        if not path:
+            return
+        try:
+            with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+                z.writestr("diagnostics.txt", info)
+                try:
+                    _, full = __import__("app.config_builder",
+                                         fromlist=["build_config"]).build_config(p)
+                    z.writestr("config.txt", full)
+                except Exception as exc:
+                    z.writestr("config.txt", f"config build failed: {exc}")
+            QMessageBox.information(self, TR("info"), TR("diag_done", path))
+        except OSError as exc:
+            QMessageBox.critical(self, TR("error"), TR("diag_fail", str(exc)))
 
     def _on_worker_finished(self):
         self.btn_close.setEnabled(True)

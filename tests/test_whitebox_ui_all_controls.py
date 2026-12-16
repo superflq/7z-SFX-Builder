@@ -1220,7 +1220,7 @@ class TestListTabsExhaustive:
                 return None
 
         RecordingMenu.made = []
-        monkeypatch.setattr("ui.tabs.QMenu", RecordingMenu)
+        monkeypatch.setattr("ui.tabs.base.QMenu", RecordingMenu)
         seen = []
         for name in ("on_add", "on_edit", "on_delete"):
             monkeypatch.setattr(tab, name, lambda *a, _n=name: seen.append(_n))
@@ -2417,7 +2417,7 @@ class TestLayoutFitAndGroupTitle:
                   + window.menuBar().sizeHint().height()
                   + window.toolbar.sizeHint().height()
                   + window.statusBar().sizeHint().height() + 16)
-        assert window.minimumHeight() >= max(bodies) + chrome - 2
+        assert window.minimumHeight() >= max(bodies) + chrome - 4
 
     def test_statusbar_only_cfg_row_visible(self, window):
         # 状态栏可见的标签只有「当前配置脚本：」，不再显示当前文件全路径

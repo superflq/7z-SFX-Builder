@@ -14,21 +14,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
 def resolve_app_dir() -> str:
-    """返回程序资源目录（含 3rdParty/ 与 Settings.ini）。
-
-    frozen 模式使用 exe 所在目录，使发布包中 3rdParty/ 与 Icon/ 与 exe 同级即可工作；
-    源码模式优先沿用上级目录的历史布局，缺少资源时回退到仓库根（CI / 裸克隆场景）。
-    """
-    if getattr(sys, "frozen", False):
-        return os.path.dirname(os.path.abspath(sys.executable))
-    source_root = os.path.dirname(os.path.abspath(__file__))
-    parent_dir = os.path.dirname(source_root)
-    if os.path.isdir(os.path.join(parent_dir, "3rdParty")):
-        return parent_dir
-    return source_root
+    """返回程序资源目录（含 3rdParty/ 与 Settings.ini）；实现移至 app.paths 共用。"""
+    from app.paths import resolve_app_dir as _resolve
+    return _resolve()
 
 
 APP_DIR = resolve_app_dir()
+
+# 命令行模式：--cli 走无界面构建（复用 core 层），不创建 QApplication。
+# 必须在导入 Qt GUI 之前分流，frozen 窗口程序才能 AttachConsole 输出。
+if "--cli" in sys.argv:
+    from app.cli import main as _cli_main
+    _cli_args = [a for a in sys.argv[1:] if a != "--cli"]
+    sys.exit(_cli_main(_cli_args, app_dir=APP_DIR))
 
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
