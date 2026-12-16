@@ -346,8 +346,7 @@ class TestMainWindowMenusAndToolbar:
         for key in ("mi_help", "mi_site", "mi_3rd", "mi_about"):
             assert TR(key) in help_texts
         m_3rd = action_by_text(m_help, TR("mi_3rd")).menu()
-        assert [a.text() for a in m_3rd.actions()] == [TR("mi_sfxmod"), TR("mi_sfxsplit"),
-                                                       TR("mi_upx")]
+        assert [a.text() for a in m_3rd.actions()] == [TR("mi_sfxmod"), TR("mi_upx")]
 
     def test_toolbar_every_action_triggers_own_slot(self, window, monkeypatch):
         mapping = [
@@ -432,7 +431,6 @@ class TestMainWindowMenusAndToolbar:
         m_help = menu_by_text(window, "menu_help")
         m_3rd = action_by_text(m_help, TR("mi_3rd"))
         expected = [os.path.join(APP_DIR, "3rdParty", "Modules"),
-                    os.path.join(APP_DIR, "3rdParty"),
                     os.path.join(APP_DIR, "3rdParty", "UPX")]
         for a, exp in zip(m_3rd.menu().actions(), expected):
             a.trigger()

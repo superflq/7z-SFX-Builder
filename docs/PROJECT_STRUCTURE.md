@@ -7,7 +7,7 @@
 
 ```text
 7z SFX Builder/                       ← app_dir（程序目录，非本仓库）
-├── 3rdParty/                         ← 7z.exe、Modules/*.sfx、UPX、TEST.SFX、CHM 帮助
+├── 3rdParty/                         ← 7z.exe、Modules/*.sfx、UPX、CHM 帮助
 ├── Settings.ini                      ← 原版格式设置（Main/7-Zip/MRUList/Preset_N/GuiFlags）
 ├── 截图/                             ← 原版界面截图 1~13（仓库外）
 └── 7zSFXBuilderPy/                   ← 本仓库
@@ -20,7 +20,7 @@
     │   ├── config_loader.py          ← parse_config()/load_config_file() 配置回填，UTF-8/GBK 兼容
     │   ├── language.py               ← 中英文文案字典与 TR 访问器
     │   ├── settings.py               ← Settings.ini 读写：程序选项、MRU、预置、GUIFlags 档案
-    │   ├── sfx_maker.py              ← SFXBuilder 构建流程、MakeSFXError、run_test()（TEST.SFX）
+    │   ├── sfx_maker.py              ← SFXBuilder 构建流程与 MakeSFXError
     │   └── win_resources.py          ← ctypes 更新 PE 图标与版本信息资源（仅 Windows）
     ├── ui/                           ← 界面层（PySide6）
     │   ├── __init__.py               ← 包标记
@@ -56,7 +56,7 @@
 | `app/config_loader.py` | 将配置文本解析回填到 `SFXProject` |
 | `app/language.py` | 中英文文案字典与 `TR()` 本地化访问器 |
 | `app/settings.py` | 以原版格式读写 `Settings.ini`（选项/MRU/预置/档案） |
-| `app/sfx_maker.py` | 7z 打包、拼接、图标、版本、UPX 的完整构建引擎与 TEST.SFX 调用 |
+| `app/sfx_maker.py` | 7z 打包、拼接、图标、版本、UPX 的完整构建引擎 |
 | `app/win_resources.py` | 通过 Windows 资源 API 替换 EXE 图标与版本信息 |
 | `ui/theme.py` / `ui/icons.py` | 统一视觉：QSS 主题与内联 SVG 图标 |
 | `ui/widgets.py` | 可复用复合控件：路径输入、列表按钮组、卡片容器 |

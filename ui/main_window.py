@@ -172,13 +172,10 @@ class MainWindow(QMainWindow):
         act_mod = QAction(get_icon("compress", 16), TR("mi_sfxmod"), self)
         act_mod.triggered.connect(lambda: self.on_open_folder(
             os.path.join(self.app_dir, "3rdParty", "Modules")))
-        act_split = QAction(get_icon("swap", 16), TR("mi_sfxsplit"), self)
-        act_split.triggered.connect(lambda: self.on_open_folder(
-            os.path.join(self.app_dir, "3rdParty")))
         act_upx = QAction(get_icon("test", 16), TR("mi_upx"), self)
         act_upx.triggered.connect(lambda: self.on_open_folder(
             os.path.join(self.app_dir, "3rdParty", "UPX")))
-        for a in (act_mod, act_split, act_upx):
+        for a in (act_mod, act_upx):
             m_3rd.addAction(a)
         m_help.addSeparator()
         act_about = QAction(get_icon("info", 16), TR("mi_about"), self)

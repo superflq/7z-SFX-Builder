@@ -17,9 +17,10 @@ dist/
 
 # 本项目临时产物
 *.sfx
-# 例外：发布包必需的 SFX 模块与测试模块需随仓库分发
+# 例外：发布包必需的 SFX 模块需随仓库分发
 !3rdParty/Modules/*.sfx
-!3rdParty/TEST.SFX
+# 源码模式运行配置（延续用户本地设置，不入库）
+/Settings.ini
 test_*.exe
 CustomArc.7z
 ArcFList.lst

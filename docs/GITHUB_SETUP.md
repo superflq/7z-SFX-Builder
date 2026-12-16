@@ -12,8 +12,8 @@
 
 以下目录/文件已随仓库提交，供 CI 打包与发布包开箱使用：
 
-- `3rdParty/`：7z.exe / 7z.dll、10 个 SFX 模块（`Modules/*.sfx`）、UPX、TEST.SFX、两份 CHM 帮助。
-  `.gitignore` 中虽有 `*.sfx` 忽略规则，但已加入例外 `!3rdParty/Modules/*.sfx` 与 `!3rdParty/TEST.SFX`，确保模块文件能正常入库。
+- `3rdParty/`：7z.exe / 7z.dll、10 个 SFX 模块（`Modules/*.sfx`）、UPX、两份 CHM 帮助。
+  `.gitignore` 中虽有 `*.sfx` 忽略规则，但已加入例外 `!3rdParty/Modules/*.sfx`，确保模块文件能正常入库。
 - `Icon/`：程序图标（`icon.ico` 及各按钮/菜单/工具栏图标）。
 - `tests/fixtures/Settings.ini`：真实 GBK 编码设置文件副本，仅作 CI 测试固件（测试断言依赖其预置、MRU 与 GuiFlags 内容）。
 

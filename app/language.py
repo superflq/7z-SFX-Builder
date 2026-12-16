@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.5.0.6 (Python 版)",
+        "app_title": "7z SFX Builder v3.5.0.7 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -11,7 +11,7 @@ LANG = {
         "mi_mru_clear": "清除列表(&L)", "mi_exit": "退出(&X)",
         "mi_options": "选项(&O)", "mi_lang": "语言(&L)",
         "mi_help": "帮助(&P)", "mi_site": "主页(&S)",
-        "mi_3rd": "3rd Party", "mi_sfxmod": "自解压模块", "mi_sfxsplit": "SFX 分卷工具",
+        "mi_3rd": "3rd Party", "mi_sfxmod": "自解压模块",
         "mi_upx": "UPX", "mi_about": "关于(&B)",
         "mi_preset_mgr": "预置管理器",
         # 工具栏
@@ -263,14 +263,14 @@ LANG = {
         "diag_fail": "诊断包导出失败： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.5.0.6 (Python Edition)",
+        "app_title": "7z SFX Builder v3.5.0.7 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
         "mi_mru_clear": "&Clear List", "mi_exit": "E&xit",
         "mi_options": "&Options", "mi_lang": "&Language",
         "mi_help": "Hel&p", "mi_site": "Home (&S)",
-        "mi_3rd": "3rd Party", "mi_sfxmod": "SFX Modules", "mi_sfxsplit": "SFX Splitter",
+        "mi_3rd": "3rd Party", "mi_sfxmod": "SFX Modules",
         "mi_upx": "UPX", "mi_about": "&About",
         "mi_preset_mgr": "Preset Manager",
         "tb_open": "Open File", "tb_save": "Save", "tb_saveas": "Save As", "tb_close": "Close File",

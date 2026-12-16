@@ -63,8 +63,7 @@ def resolve_app_icon() -> QIcon:
         return QIcon()
     for candidate in (
             os.path.join(os.path.dirname(APP_DIR), "Icon", "icon.ico"),
-            os.path.join(APP_DIR, "Icon", "icon.ico"),
-            os.path.join(APP_DIR, "Icon", "icon_256x256.ico")):
+            os.path.join(APP_DIR, "Icon", "icon.ico")):
         if os.path.isfile(candidate):
             return QIcon(candidate)
     return QIcon()
