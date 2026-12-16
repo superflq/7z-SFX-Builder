@@ -76,6 +76,9 @@ def main() -> None:
     # onefile 后曾因此全部失效——改为先导出 PE 图标再加载。
     app.setWindowIcon(resolve_app_icon())
     app.setStyle("Fusion")
+    # 下拉框弹出列表主题化（QSS 对该视图不生效，用调色板方案）
+    from ui.theme import install_combo_popup_theme
+    install_combo_popup_theme(app)
     settings = Settings(os.path.join(APP_DIR, "Settings.ini"))
     # 便携化：仅 frozen 模式在 exe 同级生成默认 ini；源码模式绝不创建上级目录配置
     if getattr(sys, "frozen", False):

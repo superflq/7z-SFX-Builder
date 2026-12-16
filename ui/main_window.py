@@ -125,32 +125,32 @@ class MainWindow(QMainWindow):
     def _build_menus(self):
         mb = self.menuBar()
         # 文件
-        m_file = mb.addMenu(TR("menu_file"))
+        m_file = mb.addMenu(get_icon("open", 16), TR("menu_file"))
         m_file.addAction(self.act_open)
-        self.act_reload = QAction(TR("mi_reload"), self)
+        self.act_reload = QAction(get_icon("reset", 16), TR("mi_reload"), self)
         self.act_reload.triggered.connect(self.on_reload)
         m_file.addAction(self.act_reload)
         m_file.addAction(self.act_save)
-        self.act_saveas_menu = QAction(TR("mi_saveas"), self)
+        self.act_saveas_menu = QAction(get_icon("saveas", 16), TR("mi_saveas"), self)
         self.act_saveas_menu.triggered.connect(self.on_save_as)
         m_file.addAction(self.act_saveas_menu)
-        self.act_close_menu = QAction(TR("mi_close"), self)
+        self.act_close_menu = QAction(get_icon("close", 16), TR("mi_close"), self)
         self.act_close_menu.triggered.connect(self.on_close_file)
         m_file.addAction(self.act_close_menu)
-        self.mru_menu = m_file.addMenu(TR("mi_mru"))
+        self.mru_menu = m_file.addMenu(get_icon("up", 16), TR("mi_mru"))
         m_file.addSeparator()
-        act_exit = QAction(TR("mi_exit"), self)
+        act_exit = QAction(get_icon("close", 16), TR("mi_exit"), self)
         act_exit.triggered.connect(self.close)
         m_file.addAction(act_exit)
         # 设置
-        m_sets = mb.addMenu(TR("menu_sets"))
-        act_preset2 = QAction(TR("mi_preset_mgr"), self)
+        m_sets = mb.addMenu(get_icon("options", 16), TR("menu_sets"))
+        act_preset2 = QAction(get_icon("preset", 16), TR("mi_preset_mgr"), self)
         act_preset2.triggered.connect(self.on_preset_manager)
         m_sets.addAction(act_preset2)
-        act_opts2 = QAction(TR("mi_options"), self)
+        act_opts2 = QAction(get_icon("options", 16), TR("mi_options"), self)
         act_opts2.triggered.connect(self.on_options)
         m_sets.addAction(act_opts2)
-        m_lang = m_sets.addMenu(TR("mi_lang"))
+        m_lang = m_sets.addMenu(get_icon("swap", 16), TR("mi_lang"))
         self.act_lang_zh = QAction("中文", m_lang, checkable=True)
         self.act_lang_en = QAction("English", m_lang, checkable=True)
         opts = self.settings.load_main()
@@ -161,27 +161,27 @@ class MainWindow(QMainWindow):
         m_lang.addAction(self.act_lang_zh)
         m_lang.addAction(self.act_lang_en)
         # 帮助（语言自适应：跟随当前界面语言打开对应 CHM 文档）
-        m_help = mb.addMenu(TR("menu_help"))
-        act_help = QAction(TR("mi_help"), self)
+        m_help = mb.addMenu(get_icon("help", 16), TR("menu_help"))
+        act_help = QAction(get_icon("info", 16), TR("mi_help"), self)
         act_help.triggered.connect(self.on_open_help)
         m_help.addAction(act_help)
-        act_site = QAction(TR("mi_site"), self)
+        act_site = QAction(get_icon("folder_open", 16), TR("mi_site"), self)
         act_site.triggered.connect(lambda: webbrowser.open(SITE_URL))
         m_help.addAction(act_site)
-        m_3rd = m_help.addMenu(TR("mi_3rd"))
-        act_mod = QAction(TR("mi_sfxmod"), self)
+        m_3rd = m_help.addMenu(get_icon("package", 16), TR("mi_3rd"))
+        act_mod = QAction(get_icon("compress", 16), TR("mi_sfxmod"), self)
         act_mod.triggered.connect(lambda: self.on_open_folder(
             os.path.join(self.app_dir, "3rdParty", "Modules")))
-        act_split = QAction(TR("mi_sfxsplit"), self)
+        act_split = QAction(get_icon("swap", 16), TR("mi_sfxsplit"), self)
         act_split.triggered.connect(lambda: self.on_open_folder(
             os.path.join(self.app_dir, "3rdParty")))
-        act_upx = QAction(TR("mi_upx"), self)
+        act_upx = QAction(get_icon("test", 16), TR("mi_upx"), self)
         act_upx.triggered.connect(lambda: self.on_open_folder(
             os.path.join(self.app_dir, "3rdParty", "UPX")))
         for a in (act_mod, act_split, act_upx):
             m_3rd.addAction(a)
         m_help.addSeparator()
-        act_about = QAction(TR("mi_about"), self)
+        act_about = QAction(get_icon("info", 16), TR("mi_about"), self)
         act_about.triggered.connect(self.on_about)
         m_help.addAction(act_about)
 
@@ -222,11 +222,19 @@ class MainWindow(QMainWindow):
 
     def _build_central(self):
         self.tabwidget = QTabWidget()
+        # 页签图标与工具栏/按钮同源（ui/icons.py 彩色语义图标）
+        tab_icons = {
+            "tab_sfxfile": "package", "tab_main": "options",
+            "tab_titletext": "edit", "tab_dialogs": "app",
+            "tab_run": "play", "tab_delete": "delete",
+            "tab_shortcuts": "key", "tab_env": "reset",
+            "tab_output": "file",
+        }
         for tab, key in zip(self.tabs_widgets, (
                 "tab_sfxfile", "tab_main", "tab_titletext", "tab_dialogs",
                 "tab_run", "tab_delete", "tab_shortcuts", "tab_env",
                 "tab_output")):
-            self.tabwidget.addTab(tab, TR(key))
+            self.tabwidget.addTab(tab, get_icon(tab_icons[key], 16), TR(key))
         self.setCentralWidget(self.tabwidget)
 
     def _fit_window_size(self):

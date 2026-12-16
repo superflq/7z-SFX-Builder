@@ -163,8 +163,8 @@ QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QComboBox {{
     border: 1px solid {BORDER};
     border-radius: 6px;
     padding: 4px 8px;
-    selection-background-color: {ACCENT};
-    selection-color: white;
+    /* 注意：QComboBox 不可在此设 selection-background-color——
+       弹出列表视图会继承该 QSS 选中色，把整个选中行染成高饱和色。 */
 }}
 QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus,
 QSpinBox:focus, QComboBox:focus {{
@@ -217,18 +217,30 @@ QComboBox::drop-down:hover {{
     border-bottom-right-radius: 6px;
 }}
 QComboBox QAbstractItemView {{
+    /* 弹出列表整体接管：与主题同底色、深边框、圆角，去掉原生白框感 */
     background: {SURFACE};
-    border: 1px solid {BORDER};
+    border: 1px solid {BORDER_STRONG};
     border-radius: 6px;
     padding: 4px;
-    selection-background-color: {ACCENT_SOFT};
-    selection-color: {TEXT};
     outline: none;
+    show-decoration-selected: 1;
+    selection-background-color: {ACCENT_SOFT};   /* 浅蓝选中底（继承生效路径） */
+    selection-color: {TEXT};
 }}
 QComboBox QAbstractItemView::item {{
-    padding: 5px 8px;
-    min-height: 18px;
+    min-height: 26px;
+    padding: 4px 10px;
+    margin: 1px 2px;          /* item 与视图边缘留缝，选中高亮成圆角块 */
+    border-radius: 4px;
+    background: transparent;
+    color: {TEXT};
 }}
+QComboBox QAbstractItemView::item:hover,
+QComboBox QAbstractItemView::item:selected {{
+    background: {ACCENT_SOFT};
+    color: {ACCENT_INK};
+}}
+QComboBox QAbstractItemView::item:alternate {{ background: transparent; }}
 
 /* ---------- 按钮 ---------- */
 QPushButton {{
@@ -702,19 +714,74 @@ QListWidget#sidebar {{
 }}
 QListWidget#sidebar::item {{
     padding: 8px 12px;
-    margin: 2px 4px;
-    border-radius: 8px;
-    border-left: 3px solid transparent;
+    margin: 3px 6px;
+    border-radius: 6px;
+    border: 1px solid transparent;
     color: {TEXT_SUB};
 }}
 QListWidget#sidebar::item:selected {{
     background: {ACCENT_SOFT};
     color: {ACCENT_INK};
-    border-left: 3px solid {ACCENT};
+    border: 1px solid {ACCENT};       /* 完整描边：选中项边界一目了然 */
+    border-left: 3px solid {ACCENT};  /* 左侧强调条加重选中语义 */
     font-weight: 600;
 }}
 QListWidget#sidebar::item:hover:!selected {{
-    background: {ACCENT_SOFT};
+    background: {BG};
+    border: 1px solid {BORDER};
     color: {TEXT};
 }}
 """
+
+
+# ---------------------------------------------------------------------------
+# 下拉框弹出列表主题化（QSS 调色板方案）
+#
+# 背景：实测 QSS 的 `QComboBox QAbstractItemView::item` 规则对本项目的
+# QComboBox 弹出列表完全不生效（item 高度/选中底色均保持原生，见 v3.5.0.1
+# 截图验收：选中行是高饱和原生蓝、与主题不符）。连直接 view.setStyleSheet
+# 也不生效，故改用调色板方案：把弹出视图的 Highlight 换成主题浅蓝底 +
+# 深色文字，Base 换成纯白。原生样式绘制出来的选中行因此与全局主题一致，
+# 且在任何 Windows 样式下都稳定生效。
+# ---------------------------------------------------------------------------
+
+def _theme_combo_view(view):
+    """把下拉框弹出视图的配色对齐到全局主题。"""
+    from PySide6.QtGui import QColor, QPalette
+
+    pal = view.palette()
+    pal.setColor(QPalette.Highlight, QColor(ACCENT_SOFT))
+    pal.setColor(QPalette.HighlightedText, QColor(TEXT))
+    pal.setColor(QPalette.Base, QColor(SURFACE))
+    pal.setColor(QPalette.AlternateBase, QColor(SURFACE))
+    pal.setColor(QPalette.Text, QColor(TEXT))
+    view.setPalette(pal)
+
+
+class _ComboPopupThemeFilter:
+    """给应用内所有 QComboBox 的弹出视图统一上主题配色。"""
+
+    def install(self, app):
+        from PySide6.QtCore import QObject
+
+        self._qobj = QObject(app)
+        self._qobj.eventFilter = self._filter
+        app.installEventFilter(self._qobj)
+
+    def _filter(self, obj, event):
+        try:
+            et = event.type()
+            from PySide6.QtCore import QEvent
+            from PySide6.QtWidgets import QComboBox
+            if et in (QEvent.Show, QEvent.Polish) and isinstance(obj, QComboBox):
+                _theme_combo_view(obj.view())
+        except Exception:
+            pass  # 主题化失败不阻塞控件创建
+        return False
+
+
+def install_combo_popup_theme(app):
+    """在 QApplication 上安装全局下拉弹出列表主题过滤器（幂等）。"""
+    f = _ComboPopupThemeFilter()
+    f.install(app)
+    return f

@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.5.0.0 (Python 版)",
+        "app_title": "7z SFX Builder v3.5.0.1 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -18,9 +18,9 @@ LANG = {
         "tb_open": "打开文件", "tb_save": "保存", "tb_saveas": "另存为", "tb_close": "关闭文件",
         "tb_preset": "管理预置文件", "tb_makesfx": "生成自解压文件", "tb_opts": "程序选项",
         # 标签页
-        "tab_main": "主菜单", "tab_titletext": "标题\\文本", "tab_dialogs": "对话框",
+        "tab_main": "基本设置", "tab_titletext": "标题设置", "tab_dialogs": "对话框",
         "tab_run": "运行", "tab_delete": "删除", "tab_shortcuts": "快捷方式",
-        "tab_env": "环境设置", "tab_output": "配置脚本", "tab_sfxfile": "自解压文件总览",
+        "tab_env": "环境设置", "tab_output": "配置脚本", "tab_sfxfile": "文件总览",
         # 主菜单页
         "grp_overwrite": "替换模式：",
         "om_all": "全部（默认）", "om_skip": "跳过已有文件", "om_old": "仅替换旧文件",
@@ -263,7 +263,7 @@ LANG = {
         "diag_fail": "诊断包导出失败： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.5.0.0 (Python Edition)",
+        "app_title": "7z SFX Builder v3.5.0.1 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
@@ -275,9 +275,9 @@ LANG = {
         "mi_preset_mgr": "Preset Manager",
         "tb_open": "Open File", "tb_save": "Save", "tb_saveas": "Save As", "tb_close": "Close File",
         "tb_preset": "Manage Presets", "tb_makesfx": "Create SFX", "tb_opts": "Program Options",
-        "tab_main": "Main", "tab_titletext": "Title\\Text", "tab_dialogs": "Dialogs",
+        "tab_main": "General", "tab_titletext": "Title", "tab_dialogs": "Dialogs",
         "tab_run": "Run", "tab_delete": "Delete", "tab_shortcuts": "Shortcuts",
-        "tab_env": "Environment", "tab_output": "Config Script", "tab_sfxfile": "SFX Overview",
+        "tab_env": "Environment", "tab_output": "Config Script", "tab_sfxfile": "Files",
         "grp_overwrite": "Overwrite mode:",
         "om_all": "All (default)", "om_skip": "Skip existing files", "om_old": "Overwrite if older",
         "grp_install": "Install mode:",
