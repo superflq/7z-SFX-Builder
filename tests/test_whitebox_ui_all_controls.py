@@ -27,7 +27,7 @@ import webbrowser
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP_DIR = os.path.dirname(ROOT)
+APP_DIR = ROOT  # 仓库根（3rdParty / Icon / Settings.ini 均在仓库内）
 FIX_INI = os.path.join(ROOT, "tests", "fixtures", "Settings.ini")
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)

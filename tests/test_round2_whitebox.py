@@ -12,7 +12,7 @@ import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP_DIR = os.path.dirname(ROOT)
+APP_DIR = ROOT  # 仓库根（3rdParty / Icon / Settings.ini 均在仓库内）
 sys.path.insert(0, ROOT)
 
 from app.config_builder import (  # noqa: E402
