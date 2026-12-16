@@ -23,7 +23,8 @@ from app.config_loader import parse_config  # noqa: E402
 from app.settings import Settings  # noqa: E402
 from app import win_resources  # noqa: E402
 
-REAL_INI = os.path.join(APP_DIR, "Settings.ini")
+# 「真实原版配置」基准：fixtures 内的 GBK 原版样式 ini（入库、跨环境一致）
+REAL_INI = os.path.join(ROOT, "tests", "fixtures", "Settings.ini")
 MODULE = os.path.join(APP_DIR, "3rdParty", "Modules", "7zsd_LZMA2.sfx")
 ICON = os.path.join(APP_DIR, "Icon", "icon.ico")
 # 24px 小图标（原仓库资源，约 3.6KB）：资源替换测试用它，
