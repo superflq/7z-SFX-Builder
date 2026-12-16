@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QByteArray, Qt
-from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
+from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
 
@@ -96,3 +96,24 @@ def _default_color(name: str) -> str:
     """返回图标默认描边色（供 color 覆盖时定位替换）。"""
     head = ICONS[name].split('stroke="', 1)
     return head[1].split('"', 1)[0] if len(head) > 1 else C_BLUE
+
+
+def get_tab_icon(name: str, badge: str | None = None, size: int = 16) -> QIcon:
+    """页签图标：基础语义图标 + 可选右下角校验徽标点（合成绘制）。
+
+    此前徽标直接 setTabIcon 覆盖基础图标，无问题时又清空，导致用户看不到
+    页签图标；现在始终显示基础图标，error/warn 徽标以白描边圆点叠加在
+    右下角，两全其美。
+    """
+    icon = get_icon(name, size)
+    if badge not in ("error", "warn"):
+        return icon
+    pm = icon.pixmap(size, size)
+    d = max(7, size * 7 // 12)          # 徽标点直径（16px 图标上约 9px）
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(QColor("#ffffff"))         # 白描边：深浅底上都清晰
+    p.setBrush(QColor(C_RED if badge == "error" else "#d97706"))
+    p.drawEllipse(size - d - 1, size - d - 1, d, d)
+    p.end()
+    return QIcon(pm)

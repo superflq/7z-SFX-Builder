@@ -230,10 +230,11 @@ class MainWindow(QMainWindow):
             "tab_shortcuts": "key", "tab_env": "reset",
             "tab_output": "file",
         }
-        for tab, key in zip(self.tabs_widgets, (
-                "tab_sfxfile", "tab_main", "tab_titletext", "tab_dialogs",
+        keys = ("tab_sfxfile", "tab_main", "tab_titletext", "tab_dialogs",
                 "tab_run", "tab_delete", "tab_shortcuts", "tab_env",
-                "tab_output")):
+                "tab_output")
+        self._tab_base_icons = [tab_icons[k] for k in keys]
+        for tab, key in zip(self.tabs_widgets, keys):
             self.tabwidget.addTab(tab, get_icon(tab_icons[key], 16), TR(key))
         self.setCentralWidget(self.tabwidget)
 
@@ -254,8 +255,11 @@ class MainWindow(QMainWindow):
         # 文字宽 + QSS 内边距/间距/边框(共 36px) 得保守下限，取较大者兜底，
         # 保证「9 个页签一行放得下」在 show 前后都成立。
         fm = QFontMetrics(bar.font())
+        # v3.5.0.6：页签图标常显（基础图标 + 徽标合成，不再被清空），
+        # 估算须计入每页签图标宽 + 图标与文字间距，否则标签栏溢出。
+        icon_w = bar.iconSize().width() + 4
         tab_w_est = sum(
-            fm.horizontalAdvance(bar.tabText(i)) + 36
+            fm.horizontalAdvance(bar.tabText(i)) + 36 + icon_w
             for i in range(bar.count())
         )
         page_w = max(t.sizeHint().width() for t in self.tabs_widgets)
@@ -285,6 +289,9 @@ class MainWindow(QMainWindow):
             + 24                                # 余量（覆盖 chrome 各部件先后的尺寸微差）
         )
         min_w = min(max(page_w, bar_w) + chrome_w, avail.width() - 40)
+        # 窄屏（如 800×600 测试屏）下屏幕截断会让末页签被滚动箭头藏起；
+        # 页签全部可见是硬约束，优先于"窗口不超出屏幕"。
+        min_w = max(min_w, bar_w + chrome_w)
         min_h = min(page_h + chrome_h, avail.height() - 60)
         self.setMinimumSize(min_w, min_h)
         self.resize(min_w, min_h)
@@ -331,10 +338,13 @@ class MainWindow(QMainWindow):
         self._update_tab_badges()
 
     def _update_tab_badges(self):
-        """页签实时校验徽标：error 红点 / warn 黄点，定位到归属页签。"""
-        from PySide6.QtGui import QIcon
+        """页签实时校验徽标：在基础图标右下角叠加 error 红点 / warn 黄点。
 
+        基础页签图标始终保留（此前徽标直接覆盖/清空图标，页签看起来"没有
+        图标"）；无问题时恢复纯基础图标。
+        """
         from app.config_validator import validate_project_detailed
+        from ui.icons import get_tab_icon
         rank = {"warn": 1, "error": 2}
         worst: dict[str, str] = {}
         try:
@@ -345,13 +355,8 @@ class MainWindow(QMainWindow):
             if attr and rank.get(lv, 0) > rank.get(worst.get(attr, ""), -1):
                 worst[attr] = lv
         for i, attr in enumerate(self._tab_attrs):
-            lv = worst.get(attr)
-            if lv == "error":
-                self.tabwidget.setTabIcon(i, get_icon("dot_error", 12))
-            elif lv == "warn":
-                self.tabwidget.setTabIcon(i, get_icon("dot_warn", 12))
-            else:
-                self.tabwidget.setTabIcon(i, QIcon())
+            self.tabwidget.setTabIcon(
+                i, get_tab_icon(self._tab_base_icons[i], worst.get(attr), 16))
 
     def _reset_project(self):
         fresh = SFXProject()

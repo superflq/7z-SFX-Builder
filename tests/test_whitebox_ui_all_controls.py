@@ -2398,7 +2398,9 @@ class TestOpenSfxExeBackfill:
         assert sb.isAncestorOf(row)
         assert window.status_label not in sb.findChildren(QLabel) or \
             window.status_label.isHidden()
-        assert window.minimumWidth() <= 800  # 不撑破窗口最小宽度
+        # v3.5.0.6：页签图标常显后，最小宽度由「9 页签一行可见」驱动
+        # （offscreen 窄屏下优先于屏幕截断），只要求不失控即可
+        assert window.minimumWidth() <= 1100
 
 
 class TestLayoutFitAndGroupTitle:

@@ -471,7 +471,7 @@ QTabWidget::pane {{
 }}
 QTabBar::tab {{
     background: transparent;
-    padding: 8px 16px;
+    padding: 8px 12px;      /* 12px：9 个带图标页签在 800px 窄屏也能一行放下 */
     margin-right: 2px;
     color: {TEXT_SUB};
     border: 1px solid transparent;
@@ -735,18 +735,17 @@ QListWidget#sidebar::item:hover:!selected {{
 
 
 # ---------------------------------------------------------------------------
-# 下拉框弹出列表主题化（QSS 调色板方案）
+# 下拉框弹出列表主题化（换视图 + 调色板双保险）
 #
-# 背景：实测 QSS 的 `QComboBox QAbstractItemView::item` 规则对本项目的
-# QComboBox 弹出列表完全不生效（item 高度/选中底色均保持原生，见 v3.5.0.1
-# 截图验收：选中行是高饱和原生蓝、与主题不符）。连直接 view.setStyleSheet
-# 也不生效，故改用调色板方案：把弹出视图的 Highlight 换成主题浅蓝底 +
-# 深色文字，Base 换成纯白。原生样式绘制出来的选中行因此与全局主题一致，
-# 且在任何 Windows 样式下都稳定生效。
+# 根因（离屏探针实测）：QComboBox 默认弹出视图（私有 QComboBoxListView）
+# 不应用 app 级 QSS 的 `QComboBox QAbstractItemView` 规则——行高 22px、无
+# 内边距、方角硬边框、原生悬停色，与全局主题割裂（用户截图反馈"突兀"）。
+# 用 setView(QListView()) 换成普通视图后 QSS 即刻生效（行高 36px、圆角、
+# 浅蓝 hover 全部应用）；调色板方案保留作兜底（Highlight/HighlightedText）。
 # ---------------------------------------------------------------------------
 
 def _theme_combo_view(view):
-    """把下拉框弹出视图的配色对齐到全局主题。"""
+    """把下拉框弹出视图的配色对齐到全局主题（QSS 之外的兜底）。"""
     from PySide6.QtGui import QColor, QPalette
 
     pal = view.palette()
@@ -759,7 +758,11 @@ def _theme_combo_view(view):
 
 
 class _ComboPopupThemeFilter:
-    """给应用内所有 QComboBox 的弹出视图统一上主题配色。"""
+    """给应用内所有 QComboBox 的弹出视图统一主题样式（每实例只换一次视图）。"""
+
+    def __init__(self):
+        import weakref
+        self._swapped = weakref.WeakSet()   # 已换过视图的 QComboBox
 
     def install(self, app):
         from PySide6.QtCore import QObject
@@ -770,10 +773,15 @@ class _ComboPopupThemeFilter:
 
     def _filter(self, obj, event):
         try:
-            et = event.type()
             from PySide6.QtCore import QEvent
-            from PySide6.QtWidgets import QComboBox
-            if et in (QEvent.Show, QEvent.Polish) and isinstance(obj, QComboBox):
+            from PySide6.QtWidgets import QComboBox, QListView
+            if event.type() in (QEvent.Show, QEvent.Polish) \
+                    and isinstance(obj, QComboBox) \
+                    and obj not in self._swapped:
+                self._swapped.add(obj)
+                # 关键：默认私有弹出视图不吃 QSS，换成普通 QListView 后
+                # app 样式表中的 QComboBox QAbstractItemView 规则即生效。
+                obj.setView(QListView())
                 _theme_combo_view(obj.view())
         except Exception:
             pass  # 主题化失败不阻塞控件创建

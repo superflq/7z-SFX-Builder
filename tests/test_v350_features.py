@@ -121,16 +121,20 @@ class TestUiBadgesAndDrop(unittest.TestCase):
         self.addCleanup(self.win.deleteLater)
 
     def test_error_badge_on_sfx_tab_and_clears(self):
-        from PySide6.QtGui import QIcon
+        from ui.icons import get_icon
+        base_img = get_icon("package", 16).pixmap(16, 16).toImage()
         self.win.apply_all()
-        # 全新工程缺压缩包/待打包文件/输出路径 -> 总览页应有红点
+        # 全新工程缺压缩包/待打包文件/输出路径 -> 总览页应有红点徽标
         self.assertFalse(self.win.tabwidget.tabIcon(0).isNull())
-        # 补齐后徽标消失
+        self.assertNotEqual(self.win.tabwidget.tabIcon(0).pixmap(16, 16).toImage(),
+                            base_img)
+        # 补齐后徽标消失，恢复纯基础图标（页签图标不再被清空）
         self.win.tab_sfx.inp_name.setText(
             os.path.join(tempfile.gettempdir(), "qa_badge_out.exe"))
         self.win.project.files_to_archive.append(os.path.abspath(__file__))
         self.win.apply_all()
-        self.assertTrue(self.win.tabwidget.tabIcon(0).isNull())
+        self.assertEqual(self.win.tabwidget.tabIcon(0).pixmap(16, 16).toImage(),
+                         base_img)
 
     def test_drop_folder_adds_to_archive_list(self):
         tmp = tempfile.mkdtemp(prefix="qa_drop_")
@@ -144,6 +148,69 @@ class TestUiBadgesAndDrop(unittest.TestCase):
         # 重复拖入去重
         self.win.ingest_dropped_paths([folder])
         self.assertEqual(self.win.project.files_to_archive.count(norm), 1)
+
+
+class TestUiPolishRound4(unittest.TestCase):
+    """v3.5.0.6 UI 打磨回归：弹层 QSS、页签图标合成、标准按钮中文化。"""
+
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication(sys.argv)
+
+    def test_combo_popup_qss_applies_after_set_view(self):
+        """默认弹出视图不吃 QSS（行高 22px 原生）；换普通 QListView 后生效。"""
+        from PySide6.QtWidgets import QComboBox
+        from ui.theme import _ComboPopupThemeFilter, QSS
+        flt = _ComboPopupThemeFilter()
+        flt.install(self.app)
+        self.addCleanup(self.app.removeEventFilter, flt._qobj)
+        prev_qss = self.app.styleSheet()
+        self.app.setStyleSheet(QSS)
+        self.addCleanup(self.app.setStyleSheet, prev_qss)
+        combo = QComboBox()
+        for i in range(3):
+            combo.addItem("项目%d" % i)
+        combo.ensurePolished()   # 触发 Polish 事件 -> 事件过滤器换视图
+        h = combo.view().visualRect(combo.view().model().index(0, 0)).height()
+        self.assertGreaterEqual(h, 28, "弹出列表条目应应用 QSS 最小行高")
+        combo.showPopup()
+        self.app.processEvents()
+        self.assertGreaterEqual(
+            combo.view().visualRect(combo.view().model().index(0, 0)).height(), 28)
+        combo.hide()
+
+    def test_tab_icon_compose(self):
+        from ui.icons import get_icon, get_tab_icon
+        plain = get_tab_icon("package")
+        self.assertFalse(plain.isNull())
+        # 无徽标 = 纯基础图标；有徽标 = 叠加圆点，像素必有差异
+        self.assertEqual(plain.pixmap(16, 16).toImage(),
+                         get_icon("package", 16).pixmap(16, 16).toImage())
+        for badge in ("error", "warn"):
+            composed = get_tab_icon("package", badge)
+            self.assertNotEqual(plain.pixmap(16, 16).toImage(),
+                                composed.pixmap(16, 16).toImage())
+
+    def test_qt_standard_buttons_zh(self):
+        from PySide6.QtWidgets import QDialogButtonBox
+        from app.language import TR, install_qt_button_translator
+        translator = install_qt_button_translator(self.app)
+        self.addCleanup(self.app.removeTranslator, translator)
+        prev = TR.get_lang()
+        try:
+            TR.set_lang("zh")
+            box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+            self.assertEqual(box.button(QDialogButtonBox.Ok).text(), "确定")
+            self.assertEqual(box.button(QDialogButtonBox.Cancel).text(), "取消")
+            box2 = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Close)
+            self.assertEqual(box2.button(QDialogButtonBox.Save).text(), "保存")
+            self.assertEqual(box2.button(QDialogButtonBox.Close).text(), "关闭")
+            TR.set_lang("en")
+            box3 = QDialogButtonBox(QDialogButtonBox.Ok)
+            self.assertEqual(box3.button(QDialogButtonBox.Ok).text(), "OK")
+        finally:
+            TR.set_lang(prev)
 
 
 if __name__ == "__main__":

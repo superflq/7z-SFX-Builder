@@ -31,7 +31,7 @@ if "--cli" in sys.argv:
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
-from app.language import TR
+from app.language import TR, install_qt_button_translator
 from app.settings import Settings
 from ui.main_window import MainWindow
 from ui.theme import QSS
@@ -85,6 +85,8 @@ def main() -> None:
         settings.ensure_default()
     lang = settings.load_main()["lang"]
     TR.set_lang("zh" if lang != "English" else "en")
+    # Qt 标准按钮（OK/Cancel/Save/Yes/No…）中文化：跟随界面语言
+    install_qt_button_translator(app)
     app.setStyleSheet(QSS)
     win = MainWindow(app_dir=APP_DIR, settings=settings)
     x, y = settings.load_main()["win_pos"]

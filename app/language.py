@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.5.0.5 (Python 版)",
+        "app_title": "7z SFX Builder v3.5.0.6 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -263,7 +263,7 @@ LANG = {
         "diag_fail": "诊断包导出失败： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.5.0.5 (Python Edition)",
+        "app_title": "7z SFX Builder v3.5.0.6 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",
@@ -522,3 +522,53 @@ class L:
 
 
 TR = L("zh")
+
+
+# ---------------------------------------------------------------------------
+# Qt 标准按钮文本翻译器
+#
+# 背景：QDialogButtonBox / QMessageBox / QInputDialog 的标准按钮（OK、
+# Cancel、Save、Close、Yes、No……）文本由 QPlatformTheme 生成，不走本模块
+# 的 LANG 字典，界面上因此出现「确定/保存」与「OK/Cancel/Save」混排
+# （用户截图反馈）。此翻译器在中文模式下把 Qt 原生按钮文本对齐到中文；
+# 英文模式返回 None，保持 Qt 原生英文。语言切换需重启生效，与界面一致。
+# ---------------------------------------------------------------------------
+
+_QT_BUTTON_ZH = {
+    "OK": "确定", "&OK": "确定",
+    "Cancel": "取消", "&Cancel": "取消",
+    "Save": "保存", "&Save": "保存",
+    "Close": "关闭", "&Close": "关闭",
+    "Yes": "是", "&Yes": "是",
+    "No": "否", "&No": "否",
+    "Apply": "应用", "&Apply": "应用",
+    "Reset": "重置", "&Reset": "重置",
+    "Open": "打开", "&Open": "打开",
+    "Help": "帮助", "&Help": "帮助",
+    "Discard": "放弃", "Don't Save": "不保存",
+    "Save All": "全部保存", "&Save All": "全部保存",
+    "Abort": "中止", "Retry": "重试", "Ignore": "忽略",
+    "Restore Defaults": "恢复默认",
+    "Show Details...": "显示详情", "Hide Details...": "收起详情",
+}
+
+_QT_BUTTON_CONTEXTS = frozenset({
+    "QPlatformTheme", "QDialogButtonBox", "QMessageBox", "QShortcut",
+})
+
+
+def install_qt_button_translator(app):
+    """给 QApplication 安装标准按钮翻译器（跟随 TR 当前语言，幂等调用安全）。"""
+    from PySide6.QtCore import QTranslator
+
+    class _ButtonTranslator(QTranslator):
+        def translate(self, context, source, disambiguation=None, n=-1):
+            if TR.get_lang() != "zh":
+                return None
+            if context in _QT_BUTTON_CONTEXTS:
+                return _QT_BUTTON_ZH.get(source)
+            return None
+
+    translator = _ButtonTranslator(app)
+    app.installTranslator(translator)
+    return translator
