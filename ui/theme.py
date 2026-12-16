@@ -408,9 +408,9 @@ QToolButton:focus {{
 }}
 /* 「总览」页的路径操作按钮：放大图标 + 2 字短标签，hover 有明确反馈 */
 QToolButton#iconBtn {{
-    padding: 4px 8px;
-    min-height: 30px;
-    font-size: 13px;
+    padding: 5px 9px;
+    min-height: 36px;
+    font-size: 14px;
 }}
 QToolButton#iconBtn:hover {{
     background: {ACCENT_SOFT};

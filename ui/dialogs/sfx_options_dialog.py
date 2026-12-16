@@ -149,8 +149,15 @@ class SfxFileOptionsDialog(QDialog):
         mod_row = QHBoxLayout()
         self.cmb_mod = QComboBox()
         self.modules_dir = os.path.join(app_dir, "3rdParty", "Modules")
-        names = sorted(os.path.splitext(f)[0] for f in os.listdir(self.modules_dir)
-                       if f.lower().endswith(".sfx")) \
+
+        def natural_key(name: str):
+            # 按 "_" 分段排序：LZMA 系列整体排在 LZMA2 系列前，同系列内
+            # Dialogs < x64，符合「按文件名看过去的顺序」。整段比较可避免
+            # 字典序把 7zsd_LZMA2 插进 7zsd_LZMA_Dialogs 之间。
+            return [seg.lower() for seg in name.split("_")]
+
+        names = sorted((os.path.splitext(f)[0] for f in os.listdir(self.modules_dir)
+                        if f.lower().endswith(".sfx")), key=natural_key) \
             if os.path.isdir(self.modules_dir) else []
         self.cmb_mod.addItems(names)
         if project.default_module in names:

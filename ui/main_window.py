@@ -124,8 +124,12 @@ class MainWindow(QMainWindow):
 
     def _build_menus(self):
         mb = self.menuBar()
+        # 顶层菜单用纯文字：PySide6 的 QMenuBar 只要 action 带图标就完全
+        # 不渲染文字（QSS/代理样式均无法修复），实测纯文字时菜单项宽 94px
+        # 正常显示文字。图标在下方主工具栏（打开文件/保存…）已完整呈现。
+
         # 文件
-        m_file = mb.addMenu(get_icon("open", 16), TR("menu_file"))
+        m_file = mb.addMenu(TR("menu_file"))
         m_file.addAction(self.act_open)
         self.act_reload = QAction(get_icon("reset", 16), TR("mi_reload"), self)
         self.act_reload.triggered.connect(self.on_reload)
@@ -143,7 +147,7 @@ class MainWindow(QMainWindow):
         act_exit.triggered.connect(self.close)
         m_file.addAction(act_exit)
         # 设置
-        m_sets = mb.addMenu(get_icon("options", 16), TR("menu_sets"))
+        m_sets = mb.addMenu(TR("menu_sets"))
         act_preset2 = QAction(get_icon("preset", 16), TR("mi_preset_mgr"), self)
         act_preset2.triggered.connect(self.on_preset_manager)
         m_sets.addAction(act_preset2)
@@ -161,7 +165,7 @@ class MainWindow(QMainWindow):
         m_lang.addAction(self.act_lang_zh)
         m_lang.addAction(self.act_lang_en)
         # 帮助（语言自适应：跟随当前界面语言打开对应 CHM 文档）
-        m_help = mb.addMenu(get_icon("help", 16), TR("menu_help"))
+        m_help = mb.addMenu(TR("menu_help"))
         act_help = QAction(get_icon("info", 16), TR("mi_help"), self)
         act_help.triggered.connect(self.on_open_help)
         m_help.addAction(act_help)

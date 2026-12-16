@@ -2049,8 +2049,11 @@ class TestSfxOptionsAndInfoDialogs:
         assert dlg.cmb_upx.isEditable() is True
         assert dlg.chk_upx.isChecked() == p.use_upx
         assert dlg.chk_default_mod.isChecked() == p.use_default_module
-        names = sorted(os.path.splitext(f)[0] for f in os.listdir(MODULES_DIR)
-                       if f.lower().endswith(".sfx")) if os.path.isdir(MODULES_DIR) else []
+        # 模块下拉按「_」分段排序（同系列聚在一起，非字典序）——与实现一致
+        names = sorted((os.path.splitext(f)[0] for f in os.listdir(MODULES_DIR)
+                        if f.lower().endswith(".sfx")),
+                       key=lambda n: [s.lower() for s in n.split("_")]) \
+            if os.path.isdir(MODULES_DIR) else []
         assert [dlg.cmb_mod.itemText(i) for i in range(dlg.cmb_mod.count())] == names
         assert dlg.inp_7z.text() == os.path.join(APP_DIR, "3rdParty", "7z.exe")
         # 逐控件操作

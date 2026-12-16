@@ -5,9 +5,9 @@ import os
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
-    QCheckBox, QDialog, QFileDialog, QGridLayout, QGroupBox, QHBoxLayout,
-    QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QToolButton,
-    QVBoxLayout, QWidget,
+    QCheckBox, QDialog, QFileDialog, QFrame, QGridLayout, QGroupBox,
+    QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea,
+    QToolButton, QVBoxLayout, QWidget,
 )
 
 from app.language import TR
@@ -58,7 +58,7 @@ class TabSfxFile(BaseTab):
         grp = QGroupBox(TR("grp_sfxfile"))
         form = QVBoxLayout(grp)
         form.setContentsMargins(12, 6, 12, 10)
-        form.setSpacing(10)
+        form.setSpacing(6)
 
         # ① 自解压文件输出路径（第一个）
         g1 = self._module_grid(form)
@@ -71,6 +71,8 @@ class TabSfxFile(BaseTab):
         btns_name["folder_open"].clicked.connect(
             lambda: self._open_dir_of(self.inp_name.text()))
 
+        form.addWidget(self._dash_separator())
+
         # ② 7z 解压文件
         g2 = self._module_grid(form)
         head2, self.chk_arc = self._header_row("lbl_archive", "desc_archive")
@@ -82,6 +84,8 @@ class TabSfxFile(BaseTab):
         btns_arc["folder_open"].clicked.connect(
             lambda: self._open_dir_of(self.inp_arc.text()))
 
+        form.addWidget(self._dash_separator())
+
         # ③ 自解压模块
         g3 = self._module_grid(form)
         head3, self.chk_mod = self._header_row("lbl_sfxmod", "desc_module")
@@ -92,6 +96,8 @@ class TabSfxFile(BaseTab):
         btns_mod["info"].clicked.connect(self.on_module_info)
         btns_mod["folder_open"].clicked.connect(
             lambda: self._open_dir_of(self.inp_mod.text()))
+
+        form.addWidget(self._dash_separator())
 
         # ④ 自解压文件图标
         g4 = self._module_grid(form)
@@ -110,12 +116,11 @@ class TabSfxFile(BaseTab):
         g4.addWidget(btn_icon_open, 1, 1)
         g4.addWidget(btn_icon_browse, 1, 2)
         self.icon_preview = QLabel()
-        self.icon_preview.setFixedSize(40, 40)
+        self.icon_preview.setFixedSize(TabSfxFile.BTN_COL_W, 52)  # ICO 预览加大一号（40→52），宽与按钮列一致
         self.icon_preview.setAlignment(Qt.AlignCenter)
         self.icon_preview.setObjectName("iconPreview")
         g4.addWidget(self.icon_preview, 1, 3)
         self.inp_icon.textChanged.connect(self._update_icon_preview)
-        form.addSpacing(8)
         col.addWidget(grp, 1)
 
         # ---------- 动作按钮 + 当前配置脚本（不随滚动，固定在底部） ----------
@@ -165,18 +170,36 @@ class TabSfxFile(BaseTab):
     # ------------------------------------------------------------------
     # 行构建辅助
     # ------------------------------------------------------------------
+    # 4 个模块共用同一套列宽：输入框列 stretch，操作按钮列固定宽。
+    # 前 3 模块 = 输入框 + 3 按钮；第 4 模块 = 输入框 + 2 按钮 + ICO 预览。
+    # 固定按钮列宽后，4 个输入框（第 0 列）严格等宽、勾选框右边缘也对齐。
+    BTN_COL_W = 84
+
     @staticmethod
-    def _module_grid(form: QVBoxLayout) -> QGridLayout:
+    def _dash_separator() -> QFrame:
+        """模块之间的浅灰虚线分隔，把 4 个路径模块视觉上切开。"""
+        line = QFrame()
+        line.setFrameShape(QFrame.HLine)
+        line.setFrameShadow(QFrame.Plain)
+        line.setFixedHeight(1)
+        line.setStyleSheet(
+            "QFrame { border: none; border-top: 1px dashed #d8dee9; }")
+        return line
+
+    @classmethod
+    def _module_grid(cls, form: QVBoxLayout) -> QGridLayout:
         """模块网格：第 0 列 = 标题/勾选框与输入框同宽；后续列放操作按钮。
 
         标题行只占第 0 列，勾选框右对齐后自然与下方输入框右边框对齐；
-        QGridLayout 各列宽由第 1 行的输入框/按钮共同决定。
+        操作按钮列固定宽（BTN_COL_W），保证 4 个模块的输入框严格等宽。
         """
         grid = QGridLayout()
         grid.setContentsMargins(0, 0, 0, 0)
-        grid.setHorizontalSpacing(6)
-        grid.setVerticalSpacing(6)
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(4)
         grid.setColumnStretch(0, 1)
+        for col in (1, 2, 3):
+            grid.setColumnMinimumWidth(col, cls.BTN_COL_W)
         form.addLayout(grid)
         return grid
 
@@ -203,12 +226,13 @@ class TabSfxFile(BaseTab):
         """彩色图标按钮：默认仅图标；传 short_key 则显示 2 字短标签。"""
         b = QToolButton()
         b.setObjectName("iconBtn")
-        b.setIcon(get_icon(icon, 22))
-        b.setIconSize(QSize(22, 22))
+        b.setIcon(get_icon(icon, 28))
+        b.setIconSize(QSize(28, 28))
         b.setToolTip(TR(tip_key))
         if short_key:
             b.setText(TR(short_key))
             b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+            b.setFixedWidth(TabSfxFile.BTN_COL_W)  # 4 模块按钮列等宽→输入框等宽
         return b
 
     def _make_path_row(self, grid: QGridLayout, row: int, mode="file", filters="",
@@ -310,7 +334,7 @@ class TabSfxFile(BaseTab):
         path = path.strip()
         if path and os.path.isfile(path):
             self.icon_preview.setPixmap(
-                QIcon(path).pixmap(36, 36))
+                QIcon(path).pixmap(48, 48))
         else:
             self.icon_preview.clear()
 
