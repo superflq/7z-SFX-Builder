@@ -57,8 +57,7 @@ class MainWindow(QMainWindow):
         self.setAcceptDrops(True)
         self._update_title()
         self.rebuild_mru_menu()
-        # 启动即显示校验徽标：让「还差什么才能构建」在第一眼可见
-        self._update_tab_badges()
+        # 页签只显示同源基础图标，不叠加校验红/黄点（用户反馈红点干扰视觉）
 
     # ------------------------------------------------------------------
     # 初始化
@@ -336,28 +335,16 @@ class MainWindow(QMainWindow):
                 return
         basic, _ = build_config(self.project)
         self.tab_output.set_text(basic)
-        self._update_tab_badges()
 
     def _update_tab_badges(self):
-        """页签实时校验徽标：在基础图标右下角叠加 error 红点 / warn 黄点。
+        """兼容旧入口：页签只显示同源基础图标，不再叠加校验红/黄点。
 
-        基础页签图标始终保留（此前徽标直接覆盖/清空图标，页签看起来"没有
-        图标"）；无问题时恢复纯基础图标。
+        原「实时校验徽标」会在缺配置时给页签右下角叠红点，用户反馈干扰视觉；
+        保留本方法供外部调用以保持向后兼容，但只恢复纯基础图标。
         """
-        from app.config_validator import validate_project_detailed
-        from ui.icons import get_tab_icon
-        rank = {"warn": 1, "error": 2}
-        worst: dict[str, str] = {}
-        try:
-            issues = validate_project_detailed(self.project, self.app_dir)
-        except Exception:
-            issues = []
-        for lv, _msg, attr in issues:
-            if attr and rank.get(lv, 0) > rank.get(worst.get(attr, ""), -1):
-                worst[attr] = lv
-        for i, attr in enumerate(self._tab_attrs):
-            self.tabwidget.setTabIcon(
-                i, get_tab_icon(self._tab_base_icons[i], worst.get(attr), 16))
+        from ui.icons import get_icon
+        for i, name in enumerate(self._tab_base_icons):
+            self.tabwidget.setTabIcon(i, get_icon(name, 16))
 
     def _reset_project(self):
         fresh = SFXProject()

@@ -120,15 +120,15 @@ class TestUiBadgesAndDrop(unittest.TestCase):
         self.win = MainWindow(APP_DIR, Settings(ini))
         self.addCleanup(self.win.deleteLater)
 
-    def test_error_badge_on_sfx_tab_and_clears(self):
+    def test_sfx_tab_has_no_validation_badge(self):
+        """页签只显示基础图标：缺配置时也不叠加校验红点（用户要求去掉）。"""
         from ui.icons import get_icon
         base_img = get_icon("package", 16).pixmap(16, 16).toImage()
         self.win.apply_all()
-        # 全新工程缺压缩包/待打包文件/输出路径 -> 总览页应有红点徽标
-        self.assertFalse(self.win.tabwidget.tabIcon(0).isNull())
-        self.assertNotEqual(self.win.tabwidget.tabIcon(0).pixmap(16, 16).toImage(),
-                            base_img)
-        # 补齐后徽标消失，恢复纯基础图标（页签图标不再被清空）
+        # 全新工程缺压缩包/待打包文件/输出路径，但页签仍是纯基础图标
+        self.assertEqual(self.win.tabwidget.tabIcon(0).pixmap(16, 16).toImage(),
+                         base_img)
+        # 补齐配置后同样只有基础图标
         self.win.tab_sfx.inp_name.setText(
             os.path.join(tempfile.gettempdir(), "qa_badge_out.exe"))
         self.win.project.files_to_archive.append(os.path.abspath(__file__))

@@ -116,7 +116,9 @@ class TabSfxFile(BaseTab):
         g4.addWidget(btn_icon_open, 1, 1)
         g4.addWidget(btn_icon_browse, 1, 2)
         self.icon_preview = QLabel()
-        self.icon_preview.setFixedSize(TabSfxFile.BTN_COL_W, 52)  # ICO 预览加大一号（40→52），宽与按钮列一致
+        # 正方形预览框（52×52）：与按钮列同高的正方块，ICO 居中显示。
+        # 第 3 列仍由 _module_grid 的 84px 最小宽度撑住，4 个输入框依旧等宽。
+        self.icon_preview.setFixedSize(52, 52)
         self.icon_preview.setAlignment(Qt.AlignCenter)
         self.icon_preview.setObjectName("iconPreview")
         g4.addWidget(self.icon_preview, 1, 3)
@@ -177,13 +179,16 @@ class TabSfxFile(BaseTab):
 
     @staticmethod
     def _dash_separator() -> QFrame:
-        """模块之间的浅灰虚线分隔，把 4 个路径模块视觉上切开。"""
+        """模块之间的虚线分隔，把 4 个路径模块清晰切开。
+
+        2px 深色虚线（原 1px 浅灰过淡，用户反馈看不清分隔）。
+        """
         line = QFrame()
         line.setFrameShape(QFrame.HLine)
         line.setFrameShadow(QFrame.Plain)
-        line.setFixedHeight(1)
+        line.setFixedHeight(2)
         line.setStyleSheet(
-            "QFrame { border: none; border-top: 1px dashed #d8dee9; }")
+            "QFrame { border: none; border-top: 2px dashed #a3b0c4; }")
         return line
 
     @classmethod
