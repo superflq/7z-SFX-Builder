@@ -1,11 +1,21 @@
 name: Build & Release
 
+# 纯云端发布：推送 v* 标签后，CI 在 windows-latest 上测试 → PyInstaller 打包 →
+# 生成带版本号 zip（7zSFXBuilder-win64-<tag>.zip）并附加到该 tag 的 Release。
+# 也可手动触发补发历史版本（inputs.tag 指定要发布的 tag，如 v3.5.0.5）。
+
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布/补发资产的 tag（如 v3.5.0.5）；留空则使用当前 ref'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -19,6 +29,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag != '' && inputs.tag || github.ref }}
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -44,21 +56,27 @@ jobs:
       - name: Build exe
         run: python build_exe.py
 
-      - name: Package zip
+      - name: Package versioned zip
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist/7z SFX Builder" -DestinationPath "7zSFXBuilder-win64.zip" -Force
+          $tag = if ("${{ inputs.tag }}" -ne "") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          "ZIP_NAME=7zSFXBuilder-win64-$tag.zip" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Compress-Archive -Path "dist/7z SFX Builder" -DestinationPath "7zSFXBuilder-win64-$tag.zip" -Force
+          Write-Output "打包完成：7zSFXBuilder-win64-$tag.zip"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: 7zSFXBuilder-win64
-          path: 7zSFXBuilder-win64.zip
+          path: ${{ env.ZIP_NAME }}
           if-no-files-found: error
 
-      - name: Release tag note
-        # Release 资产只保留手工上传的带版本号 zip（7zSFXBuilder-win64-vX.Y.Z.Z.zip），
-        # CI 不再重复附带通用名 zip，避免发布页出现两个压缩包。
-        # CI 构建产物仍保留在上方 Upload artifact，可随时下载验证。
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: echo "Release 资产由本地发布流程上传（带版本号命名），CI 仅保留 artifact。"
+      - name: Attach to Release
+        # 唯一发布资产：带版本号命名的 zip 附加到对应 tag 的 Release；
+        # Release 不存在时自动创建（generate_release_notes 生成变更说明）。
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
+          files: ${{ env.ZIP_NAME }}
+          generate_release_notes: false

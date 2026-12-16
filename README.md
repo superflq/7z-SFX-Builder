@@ -64,7 +64,7 @@
 2. 解压到任意目录（建议路径不含中文与特殊字符）。
 3. 进入解压出的 `7z SFX Builder/` 文件夹，双击 `7z SFX Builder.exe` 即可运行。
 
-> 发布方式说明：Release 资产由维护者**本地编译并上传**（本地跑全量测试后执行 `build_exe.py`）；CI（GitHub Actions）同样能在云端完成 Python 打包，但按当前策略只保留构建 Artifact 供验证，不向 Release 重复附带 zip，避免同名资产混淆。
+> 发布方式说明：**纯云端发布**——推送 `v*` 标签后，GitHub Actions 在云端自动完成「测试 → PyInstaller 打包 → 压缩带版本号 zip → 附加到对应 Release」，维护者无需本地环境即可发布；历史版本也可通过 Actions 的 workflow_dispatch 手动补发资产。
 
 zip 解压后顶层为 `7z SFX Builder/`，内含：
 
@@ -91,7 +91,7 @@ python build_exe.py --onedir     # 目录版：启动更快，exe 与 _internal/
 
 产物位于 `dist/7z SFX Builder/`，内含 `7z SFX Builder.exe` 及同级的 `Settings.ini`、`3rdParty\`，结构与 Releases 中的 zip 完全一致。脚本内部使用 PyInstaller `--onefile --noconsole` 打包（图标内嵌 exe 资源、窗口图标直接读 exe），排除 tkinter/PyQt 等无关库并规避 Qt 冗余依赖（QtQuick/Qml/Pdf/Network/软件渲染 opengl32sw），再自动把仓库内入库的第三方资源复制到发布目录。onefile 模式下每次启动需短暂解压到临时目录，启动稍慢属正常现象。
 
-CI（GitHub Actions，`windows-latest` + Python 3.12 + PyInstaller）会自动完成「测试 → 打包 → 压缩 zip → 上传 Artifact」——GitHub 完全支持编译 Python 程序成 exe。推送 `v*` 标签时 CI 会记录构建结果，但 **Release 资产由本地编译后上传**（带版本号命名的 zip），见上文发布方式说明。另有 `upstream-sync.yml` 工作流每天检查上游 SFX 模块更新并自动开同步 PR。详见 [docs/GITHUB_SETUP.md](docs/GITHUB_SETUP.md)。
+CI（GitHub Actions，`windows-latest` + Python 3.12 + PyInstaller）会自动完成「测试 → 打包 → 压缩带版本号 zip → 上传 Artifact」，推送 `v*` 标签时还会把 zip 作为 Release 资产发布（纯云端发布，每个 Release 仅一个资产）。另有 `upstream-sync.yml` 工作流每天检查上游 SFX 模块更新并自动开同步 PR。详见 [docs/GITHUB_SETUP.md](docs/GITHUB_SETUP.md)。
 
 ## 快速开始
 
