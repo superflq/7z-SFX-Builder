@@ -46,15 +46,27 @@ _ARROW_SVG = ('<svg viewBox="0 0 18 18" fill="none">'
 def _svg_png_file(svg: str, filename: str) -> str:
     """把内联 SVG 渲染为同尺寸 PNG 落盘到临时目录，返回 QSS 可用路径。
 
+    注意必须走纯 QImage 渲染（QPainter 画 QImage 不依赖 QApplication）：
+    本函数在模块导入期执行，PyInstaller 的分析子进程导入 ui.theme 时
+    没有 QApplication，走 QIcon/QPixmap 会直接崩溃（exit 0xC0000409）。
     落盘失败（只读盘等）返回空串，QSS image:url() 为空时退化为
     纯色填充/原生箭头，不崩溃。
     """
     try:
-        from ui.icons import svg_to_icon
+        from PySide6.QtCore import QByteArray, Qt
+        from PySide6.QtGui import QImage, QPainter
+        from PySide6.QtSvg import QSvgRenderer
 
         path = _os.path.join(_tempfile.gettempdir(), filename)
         if not _os.path.isfile(path):
-            svg_to_icon(svg, 18).pixmap(18, 18).save(path, "PNG")
+            renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
+            img = QImage(18, 18, QImage.Format_ARGB32)
+            img.fill(Qt.transparent)
+            p = QPainter(img)
+            renderer.render(p)
+            p.end()
+            if not img.save(path, "PNG"):
+                return ""
         return path.replace("\\", "/")
     except Exception:
         return ""
