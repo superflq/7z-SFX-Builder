@@ -56,8 +56,9 @@ jobs:
           path: 7zSFXBuilder-win64.zip
           if-no-files-found: error
 
-      - name: Publish Release
+      - name: Release tag note
+        # Release 资产只保留手工上传的带版本号 zip（7zSFXBuilder-win64-vX.Y.Z.Z.zip），
+        # CI 不再重复附带通用名 zip，避免发布页出现两个压缩包。
+        # CI 构建产物仍保留在上方 Upload artifact，可随时下载验证。
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: 7zSFXBuilder-win64.zip
+        run: echo "Release 资产由本地发布流程上传（带版本号命名），CI 仅保留 artifact。"
