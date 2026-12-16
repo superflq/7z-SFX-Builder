@@ -3,7 +3,7 @@
 LANG = {
     "zh": {
         # 应用
-        "app_title": "7z SFX Builder v3.5.0.7 (Python 版)",
+        "app_title": "7z SFX Builder v3.5.0.8 (Python 版)",
         # 菜单
         "menu_file": "文件(&F)", "menu_sets": "设置(&S)", "menu_help": "帮助(&H)",
         "mi_open": "打开文件(&O)...", "mi_reload": "重新打开(&E)", "mi_save": "保存(&S)",
@@ -263,7 +263,7 @@ LANG = {
         "diag_fail": "诊断包导出失败： {}",
     },
     "en": {
-        "app_title": "7z SFX Builder v3.5.0.7 (Python Edition)",
+        "app_title": "7z SFX Builder v3.5.0.8 (Python Edition)",
         "menu_file": "&File", "menu_sets": "&Settings", "menu_help": "&Help",
         "mi_open": "&Open File...", "mi_reload": "R&eopen", "mi_save": "&Save",
         "mi_saveas": "Save &As...", "mi_close": "&Close", "mi_mru": "&Recent Files",

@@ -20,55 +20,48 @@ warn 等选择器。
 """
 from __future__ import annotations
 
-import base64 as _base64
 import os as _os
 import tempfile as _tempfile
 
-# 复选框勾选态的白色对勾（18×18 PNG，base64 内嵌）。
-# 背景：Qt6/PySide6 无内置 qrc 对勾资源（实测均为 null），本项目 onefile 打包
-# 也无独立资源目录，故把图标内嵌为字符串，首用时落盘到系统临时目录再供 QSS 引用，
-# 保证源码运行与打包 exe 两种形态下勾选态都清晰可见。
-_CHECK_PNG_B64 = (
-    "iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAACXBIWXMAAA9hAAAPYQGoP6dp"
-    "AAAAaUlEQVQ4je3PwQnAIAyFYYdwBtdxAvffQEQKfw/1EKyKibfSB7m9fCTO/ekDeMCfIhEoQDZjDak8KSaoQyoQR6Xlzxokt1NfhS1EQGVU3EZWC2pkgl1tdMgEsyECSwJKJkRgAQhHyDdyAxHiBlQOJdn9AAAAAElFTkSuQmCC"
-)
+# ---------------------------------------------------------------------------
+# QSS 引用的小图标：内联 SVG 渲染落盘（与 ui/icons.py 同一套写法）
+#
+# 背景：QCheckBox::indicator:checked 的对勾与 QComboBox::down-arrow 的 V 形
+# 箭头只能通过 QSS `image: url(路径)` 提供——实测 Qt QSS 不支持 data URI
+# （离屏探针：data URI 0 像素 vs 文件 url 100 像素），临时文件这步省不掉。
+# 此前是两段 base64 PNG（不可读、改色要重造图）；现改为内联 SVG 用
+# QSvgRenderer 渲染成 PNG 落盘：颜色直接取主题常量、源码可读可改。
+# 文件名带 _svg2 后缀：升级后不被旧临时 PNG 缓存命中。
+# ---------------------------------------------------------------------------
+
+_CHECK_SVG = ('<svg viewBox="0 0 18 18" fill="none">'
+              '<path d="M4.2 9.6l3.4 3.4L14 6.2" stroke="#ffffff" stroke-width="2.4"'
+              ' stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+_ARROW_SVG = ('<svg viewBox="0 0 18 18" fill="none">'
+              '<path d="M4.5 7.2l4.5 4.6 4.5-4.6" stroke="#545c6a" stroke-width="1.8"'
+              ' stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 
-def _check_icon_path() -> str:
-    """把内嵌对勾写到临时目录并返回 QSS 可用的绝对路径（正斜杠）。"""
+def _svg_png_file(svg: str, filename: str) -> str:
+    """把内联 SVG 渲染为同尺寸 PNG 落盘到临时目录，返回 QSS 可用路径。
+
+    落盘失败（只读盘等）返回空串，QSS image:url() 为空时退化为
+    纯色填充/原生箭头，不崩溃。
+    """
     try:
-        path = _os.path.join(_tempfile.gettempdir(), "sfx_builder_check_18.png")
+        from ui.icons import svg_to_icon
+
+        path = _os.path.join(_tempfile.gettempdir(), filename)
         if not _os.path.isfile(path):
-            with open(path, "wb") as fh:
-                fh.write(_base64.b64decode(_CHECK_PNG_B64))
-        return path.replace("\\", "/")
-    except Exception:
-        return ""  # 落盘失败时 QSS image:url() 为空，退化为纯色填充（不崩溃）
-
-
-_CHECK_ICON = _check_icon_path()
-
-# 下拉框箭头：Qt6 下用 CSS border 画三角形会被渲染成"小方块+短线"，
-# 识别度差（用户截图反馈）。改用内联 PNG 标准 V 形箭头，落盘后由 QSS 引用。
-_COMBO_ARROW_PNG_B64 = (
-    "iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAACXBIWXMAAA9hAAAPYQGoP6dp"
-    "AAAAqElEQVQ4je3RLQ7CQBCG4XeWpoIDlEvU1OExtU2Q1DcciOBBErCYeg7QS5QjEHYX0/KzbFeSkPRz+2XmSSYLY/4v8v5YrtYXINZi8tNue/UtFGWVTKw6A7fDfjPve+XMxUAWWVUXZZX4kMiqGsi62Wc+IC0mF2gspC7WIxZSgUaLyQdP8y3cxSwA3M49/QtyMaDt6tkQMgh5MEJIEHphcrTINPSTY36cB7UoT7jaw4zqAAAAAElFTkSuQmCC"
-)
-
-
-def _combo_arrow_path() -> str:
-    """把内嵌下拉箭头写到临时目录并返回 QSS 可用的绝对路径（正斜杠）。"""
-    try:
-        path = _os.path.join(_tempfile.gettempdir(), "sfx_builder_combo_arrow_18.png")
-        if not _os.path.isfile(path):
-            with open(path, "wb") as fh:
-                fh.write(_base64.b64decode(_COMBO_ARROW_PNG_B64))
+            svg_to_icon(svg, 18).pixmap(18, 18).save(path, "PNG")
         return path.replace("\\", "/")
     except Exception:
         return ""
 
 
-_COMBO_ARROW = _combo_arrow_path()
+_CHECK_ICON = _svg_png_file(_CHECK_SVG, "sfx_builder_check_18_svg2.png")
+_COMBO_ARROW = _svg_png_file(_ARROW_SVG, "sfx_builder_combo_arrow_18_svg2.png")
 
 # ---- 基础色板（与原主题一致，保持视觉连续性） ----
 ACCENT = "#2563eb"
