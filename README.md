@@ -19,7 +19,7 @@
 - 原版项目：SFX Builder（<https://sourceforge.net/projects/s-zipsfxbuilder/>），原作者 Igor Rock，版本 2.1。
 - AutoIt3 中文化修改版（v2.5.0.5）：源码归档发布于本仓库 [Release v2.5.0.5](https://github.com/superflq/7z-SFX-Builder/releases/tag/v2.5.0.5)——本仓库第一版的功能对齐基准；该中文化修改版已废弃、不再维护。
 - 本项目是其 Python 3.12 + PySide6 延续实现，自 v3.0.0.0 起采用 Python 版独立版本编号。
-- 第一版严格保持信息架构与操作习惯：9 个标签页的名称/顺序、菜单结构、字段语义与原版一致，老用户可以零学习成本迁移。
+- 第一版严格保持信息架构与操作习惯：菜单结构、字段语义与原版一致，老用户可以零学习成本迁移；页签在此基础上做了更名与重排（「文件总览」前置），字段语义不变。
 - 兼容性承诺：配置文件往返、原版 `Settings.ini`（节名/键名/编码）、MRU、预置、GUIFlags 档案、第三方工具路径解析均与原版对齐。
 - 相关上游（Oleg Scherbakov 修改版 SFX 模块）：
   - 原始 SFX 1.7.0 模块上游：<https://github.com/OlegScherbakov/7zSFX>
@@ -31,15 +31,15 @@
 
 | 标签页 | 主要功能 |
 |---|---|
-| 主菜单 | 替换模式（全部/跳过已有/仅替换旧）、安装模式（正常/禁止取消/静默）、解压路径与临时模式、GUIFlags/MiscFlags 输入及档案按钮、跳过系统锁定文件、解压后删除 SFX、「开始提示」超时、解压对话框宽度、解压路径宽度、分卷名称样式 |
-| 标题\文本 | 窗口/路径/解压/错误/警告/密码标题，密码说明，解压取消按钮文本（共 8 项） |
+| 文件总览 | 7z 压缩包、SFX 模块（含模块信息）、SFX 输出路径、图标的路径配置与实时预览；每个模块配「测试/打开/替换」等带文字标签的操作按钮；「添加路径到配置文件」选项；7-Zip 压缩选项、版本信息编辑、一键生成 SFX |
+| 基本设置 | 替换模式（全部/跳过已有/仅替换旧）、安装模式（正常/禁止取消/静默）、解压路径与临时模式、GUIFlags/MiscFlags 输入及档案按钮、跳过系统锁定文件、解压后删除 SFX、「开始提示」超时、解压对话框宽度、解压路径宽度、分卷名称样式 |
+| 标题设置 | 窗口/路径/解压/错误/警告/密码标题，密码说明，解压取消按钮文本（共 8 项） |
 | 对话框 | 开始/路径/解压/取消/结束/帮助 6 类提示文本，切换分类自动暂存，使用 TEST.SFX 实时预览 |
 | 运行 | RunProgram / AutoInstall / ExecuteFile 列表：参数、前缀、路径、命令、引号；增删改、上移下移 |
 | 删除 | Delete 列表：参数、路径、引号；增删改、上移下移 |
 | 快捷方式 | Shortcut 列表：创建位置/目标用户、来源、命令、目标、描述、名称、工作目录、图标文件/索引；增删改、上移下移 |
 | 环境设置 | SetEnvironment 列表：变量名/变量值；增删改、上移下移 |
-| 输出 | 只读展示生成的配置文本，一键复制到剪贴板；任意页面修改后实时刷新 |
-| 自解压文件 | 配置文件选择、7z 压缩包、SFX 模块（含模块信息）、SFX 输出路径、图标；4 个「添加路径到配置文件」选项；7-Zip 压缩选项、版本信息编辑、一键生成 SFX |
+| 配置脚本 | 只读展示生成的配置文本，一键复制到剪贴板；任意页面修改后实时刷新；全局状态栏同时提供「当前配置脚本」快速入口 |
 
 ### 配置与构建
 
@@ -60,9 +60,11 @@
 
 ### 下载预编译版（推荐，无需 Python）
 
-1. 打开本仓库的 [Releases 页面](https://github.com/superflq/7z-SFX-Builder/releases)，下载最新版本的 `7zSFXBuilder-win64.zip`。
+1. 打开本仓库的 [Releases 页面](https://github.com/superflq/7z-SFX-Builder/releases)，下载最新版本的 `7zSFXBuilder-win64-vX.Y.Z.Z.zip`（带版本号命名，每个 Release 只有一个资产）。
 2. 解压到任意目录（建议路径不含中文与特殊字符）。
 3. 进入解压出的 `7z SFX Builder/` 文件夹，双击 `7z SFX Builder.exe` 即可运行。
+
+> 发布方式说明：Release 资产由维护者**本地编译并上传**（本地跑全量测试后执行 `build_exe.py`）；CI（GitHub Actions）同样能在云端完成 Python 打包，但按当前策略只保留构建 Artifact 供验证，不向 Release 重复附带 zip，避免同名资产混淆。
 
 zip 解压后顶层为 `7z SFX Builder/`，内含：
 
@@ -89,7 +91,7 @@ python build_exe.py --onedir     # 目录版：启动更快，exe 与 _internal/
 
 产物位于 `dist/7z SFX Builder/`，内含 `7z SFX Builder.exe` 及同级的 `Settings.ini`、`3rdParty\`，结构与 Releases 中的 zip 完全一致。脚本内部使用 PyInstaller `--onefile --noconsole` 打包（图标内嵌 exe 资源、窗口图标直接读 exe），排除 tkinter/PyQt 等无关库并规避 Qt 冗余依赖（QtQuick/Qml/Pdf/Network/软件渲染 opengl32sw），再自动把仓库内入库的第三方资源复制到发布目录。onefile 模式下每次启动需短暂解压到临时目录，启动稍慢属正常现象。
 
-CI 会在 `windows-latest` 上自动完成「测试 → 打包 → 压缩 zip → 上传 Artifact」，推送 `v*` 标签时还会把 zip 作为 Release 附件发布。详见 [docs/GITHUB_SETUP.md](docs/GITHUB_SETUP.md)。
+CI（GitHub Actions，`windows-latest` + Python 3.12 + PyInstaller）会自动完成「测试 → 打包 → 压缩 zip → 上传 Artifact」——GitHub 完全支持编译 Python 程序成 exe。推送 `v*` 标签时 CI 会记录构建结果，但 **Release 资产由本地编译后上传**（带版本号命名的 zip），见上文发布方式说明。另有 `upstream-sync.yml` 工作流每天检查上游 SFX 模块更新并自动开同步 PR。详见 [docs/GITHUB_SETUP.md](docs/GITHUB_SETUP.md)。
 
 ## 快速开始
 
@@ -120,13 +122,14 @@ python main.py
 └── 7zSFXBuilderPy/              ← 本仓库（Python 源码根目录）
     ├── main.py                  ← 程序入口（含 frozen 路径适配）
     ├── build_exe.py             ← PyInstaller 打包脚本
-    ├── 3rdParty/                ← 已入库：7z.exe / 7z.dll / Modules/*.sfx / UPX / TEST.SFX / CHM
+    ├── 3rdParty/                ← 已入库：7z.exe / 7z.dll / Modules/*.sfx / UPX / TEST.SFX / CHM / UPSTREAM_VERSION.txt
     ├── Icon/                    ← 已入库：icon.ico 及各按钮/菜单/工具栏图标
     ├── app/                     ← 引擎层：配置生成/解析、构建、设置、语言、资源更新
     ├── ui/                      ← 界面层：主窗口、9 标签页、对话框、控件、主题、图标
     ├── docs/                    ← PRD、架构设计、本仓库指南与产品说明
     ├── tests/                   ← 核心模块与端到端测试（含 CI 测试固件）
-    ├── .github/workflows/build.yml ← CI：测试 + 打包 + 上传 Artifact + tag 发 Release
+    ├── .github/workflows/build.yml        ← CI：测试 + 打包 + 上传 Artifact
+    ├── .github/workflows/upstream-sync.yml ← 每日检查上游 SFX 模块更新并自动开同步 PR
     ├── .gitignore
     └── README.md
 ```
@@ -141,8 +144,8 @@ python main.py
 ## 使用流程
 
 1. **准备配置**：启动后新建工程并逐页填写；或从「文件 → 打开文件」/ MRU / 拖拽载入已有 `.ini` / `.txt` / `.exe`（含内嵌工程行）。
-2. **填写各页**：主菜单页设置安装方式，标题\文本与对话框页设置文案，运行/删除/快捷方式/环境设置页用左侧按钮（或双击/右键）编辑条目。
-3. **查看输出**：「输出」页实时显示生成的配置文本，可用右下角按钮复制到剪贴板；「自解压文件」页可指定压缩包、模块、输出路径与图标。
+2. **填写各页**：基本设置页设置安装方式，标题设置与对话框页设置文案，运行/删除/快捷方式/环境设置页用左侧按钮（或双击/右键）编辑条目。
+3. **查看输出**：「配置脚本」页实时显示生成的配置文本，可用右下角按钮复制到剪贴板；「文件总览」页可指定压缩包、模块、输出路径与图标。
 4. **预览测试**：在对话框页点击「测试」或工具栏「测试」，用 TEST.SFX 预览对应提示窗口。
 5. **生成 SFX**：点击「生成自解压文件」；后台线程执行构建，进度对话框显示步骤日志，完成后可「打开文件位置」。
 6. **保存工程**：「文件 → 保存/另存为」写出配置文本；需要复用文案时通过「预置管理器」保存预置。
