@@ -196,6 +196,10 @@ class SFXBuilder:
             shutil.rmtree(tmpdir, ignore_errors=True)
 
     def _get_7zip(self) -> str:
+        # 自定义 7z 路径（选项对话框设置）优先；留空/文件不存在时回退随包路径
+        custom = getattr(self.p, "custom_7z_path", "")
+        if custom and os.path.isfile(custom):
+            return custom
         path = os.path.join(self.third_party, "7z.exe")
         if not os.path.isfile(path):
             self.report("no_7z", 2)

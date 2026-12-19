@@ -374,6 +374,16 @@ class TabSfxFile(BaseTab):
         p.default_module = o["default_module"]
         p.sz_level, p.sz_method = o["level"], o["method"]
         p.sz_dict, p.sz_block = o["dict"], o["block"]
+        # 7-Zip 自定义路径写入工程（留空/等于默认 = 用随包 3rdParty/7z.exe），
+        # 构建引擎按 custom_7z_path 优先，否则回退随包路径。
+        p.custom_7z_path = "" if o["7z_path"] == self._default_7z_path() \
+            else o["7z_path"]
+        # 关键修复：勾选「使用下列自解压模块」并保存后，必须清空总览页残留的
+        # 显式模块路径。否则 collect() 会因残留路径把 use_default_module 重新
+        # 拍回 False，用户刚选的模块在构建时被旧路径顶掉（封板前用户反馈）。
+        if o["use_default_mod"]:
+            self.inp_mod.clear()
+            self.chk_mod.setChecked(False)
         # 选中参数保存到配置.ini（下次启动仍生效）
         settings = getattr(win, "settings", None)
         if settings is not None:
@@ -389,6 +399,11 @@ class TabSfxFile(BaseTab):
             })
             settings.save_main(m)
         self.changed.emit()
+
+    def _default_7z_path(self) -> str:
+        """随包 7z.exe 的默认路径（与选项对话框初始值一致）。"""
+        app_dir = getattr(self.window(), "app_dir", os.getcwd())
+        return os.path.join(app_dir, "3rdParty", "7z.exe")
 
     def on_edit_version(self):
         from ui.dialogs.version_dialog import VersionInfoDialog

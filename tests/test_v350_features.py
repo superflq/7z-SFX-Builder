@@ -136,6 +136,79 @@ class TestUiBadgesAndDrop(unittest.TestCase):
         self.assertEqual(self.win.tabwidget.tabIcon(0).pixmap(16, 16).toImage(),
                          base_img)
 
+    def test_options_dialog_module_selection_overrides_residue(self):
+        """BUG-1 回归：选项框勾选默认模块保存后，总览页残留的显式模块路径
+        必须被清空，collect() 不得再把 use_default_module 拍回 False。"""
+        from unittest.mock import patch
+
+        # 模拟拆解 SFX 后总览页残留旧显式模块路径
+        self.win.tab_sfx.inp_mod.setText("C:\\old\\7zsd_LZMA.sfx")
+        self.win.tab_sfx.chk_mod.setChecked(True)
+        self.win.collect_all()
+        self.assertFalse(self.win.project.use_default_module)
+
+        class FakeDlg:
+            def __init__(dlg_self, *a, **k):
+                pass
+            def exec(dlg_self):
+                from PySide6.QtWidgets import QDialog
+                return QDialog.Accepted
+            options = {
+                "use_upx": False, "upx_commands": "--best",
+                "use_default_mod": True, "default_module": "7zsd_LZMA",
+                "7z_path": os.path.join(APP_DIR, "3rdParty", "7z.exe"),
+                "level": "Ultra", "method": "LZMA2",
+                "dict": "64 MB", "block": "Solid",
+            }
+
+        with patch("ui.dialogs.sfx_options_dialog.SfxFileOptionsDialog", FakeDlg):
+            self.win.tab_sfx.on_sfx_options()
+        self.assertEqual(self.win.project.default_module, "7zsd_LZMA")
+        self.assertTrue(self.win.project.use_default_module)
+        # 残留显式路径必须已被清空
+        self.assertEqual(self.win.tab_sfx.inp_mod.text(), "")
+        # collect 之后 use_default_module 仍为 True（核心回归点）
+        self.win.apply_all()
+        self.assertTrue(self.win.project.use_default_module)
+        self.assertEqual(self.win.project.sfx_module, "")
+
+    def test_options_dialog_custom_7z_path_reaches_project(self):
+        """BUG-2 回归：选项框自定义 7z 路径必须写入工程字段 custom_7z_path，
+        且构建引擎优先使用自定义路径、回退随包路径。"""
+        from unittest.mock import patch
+
+        fake_7z = os.path.join(tempfile.gettempdir(), "fake_7z.exe")
+        open(fake_7z, "wb").write(b"MZ")
+
+        class FakeDlg:
+            def __init__(dlg_self, *a, **k):
+                pass
+            def exec(dlg_self):
+                from PySide6.QtWidgets import QDialog
+                return QDialog.Accepted
+            options = {
+                "use_upx": False, "upx_commands": "--best",
+                "use_default_mod": True, "default_module": "7zsd_LZMA2",
+                "7z_path": fake_7z,
+                "level": "Ultra", "method": "LZMA2",
+                "dict": "64 MB", "block": "Solid",
+            }
+
+        with patch("ui.dialogs.sfx_options_dialog.SfxFileOptionsDialog", FakeDlg):
+            self.win.tab_sfx.on_sfx_options()
+        self.assertEqual(self.win.project.custom_7z_path, fake_7z)
+
+        # 引擎优先使用自定义路径
+        from app.sfx_maker import SFXBuilder
+        builder = SFXBuilder(self.win.project, APP_DIR)
+        self.assertEqual(builder._get_7zip(), fake_7z)
+
+        # 自定义路径不存在时回退随包 3rdParty/7z.exe
+        self.win.project.custom_7z_path = os.path.join(tmp := tempfile.mkdtemp(),
+                                                       "nope.exe")
+        self.assertEqual(builder._get_7zip(),
+                         os.path.join(APP_DIR, "3rdParty", "7z.exe"))
+
     def test_drop_folder_adds_to_archive_list(self):
         tmp = tempfile.mkdtemp(prefix="qa_drop_")
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)

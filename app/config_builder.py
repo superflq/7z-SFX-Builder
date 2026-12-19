@@ -183,6 +183,8 @@ class SFXProject:
     sz_method: str = "LZMA2"       # LZMA/LZMA2/PPMd/BZip2/Deflate64...
     sz_dict: str = "64 MB"
     sz_block: str = "Solid"
+    # 自定义 7z.exe 路径（选项对话框可改）；空 = 使用随包 3rdParty/7z.exe
+    custom_7z_path: str = ""
 
 
 def _esc(s: str) -> str:
