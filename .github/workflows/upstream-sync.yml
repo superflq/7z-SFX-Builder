@@ -74,7 +74,14 @@ jobs:
             echo "没有文件变化，跳过 PR。"; exit 0
           fi
           git commit -m "chore: 同步上游 $UPSTREAM_REPO $tag 的 sfx_cn 模块与 CHM"
-          git push origin "$branch"
+          # 同步分支由机器人独占，允许覆盖上次失败运行留下的同名分支；
+          # 用普通 push 会因远端已有提交（non-fast-forward）而失败。
+          git push --force origin "$branch"
+          # 同一个 tag 重复同步时只更新分支，不重复建 PR，避免工作流再次失败。
+          if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "PR 已存在，仅更新分支内容。"
+            exit 0
+          fi
           gh pr create \
             --title "同步上游 sfx_cn：$tag" \
             --body "上游 [$UPSTREAM_REPO](${{ github.server_url }}/$UPSTREAM_REPO) 发布了 $tag。本 PR 更新 3rdParty/ 下的 7zsd_*.sfx 模块与 7zSD_CN.chm（含 UPSTREAM_VERSION.txt）。合并后按常规打 tag 发布即可。" \
