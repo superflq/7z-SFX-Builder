@@ -137,8 +137,9 @@ class TestUiBadgesAndDrop(unittest.TestCase):
                          base_img)
 
     def test_options_dialog_module_selection_overrides_residue(self):
-        """BUG-1 回归：选项框勾选默认模块保存后，总览页残留的显式模块路径
-        必须被清空，collect() 不得再把 use_default_module 拍回 False。"""
+        """BUG-1 回归：选项框勾选默认模块保存后，总览页应显示实际使用的随包
+        模块路径（展示值），勾选框保持未勾选，collect() 不得把
+        use_default_module 拍回 False，配置脚本也不写显式模块路径。"""
         from unittest.mock import patch
 
         # 模拟拆解 SFX 后总览页残留旧显式模块路径
@@ -165,12 +166,32 @@ class TestUiBadgesAndDrop(unittest.TestCase):
             self.win.tab_sfx.on_sfx_options()
         self.assertEqual(self.win.project.default_module, "7zsd_LZMA")
         self.assertTrue(self.win.project.use_default_module)
-        # 残留显式路径必须已被清空
-        self.assertEqual(self.win.tab_sfx.inp_mod.text(), "")
+        # 残留显式路径被替换为实际使用的随包模块路径，但不勾选写入配置
+        expected_mod = os.path.join(APP_DIR, "3rdParty", "Modules",
+                                    "7zsd_LZMA.sfx")
+        self.assertEqual(self.win.tab_sfx.inp_mod.text(), expected_mod)
+        self.assertFalse(self.win.tab_sfx.chk_mod.isChecked())
         # collect 之后 use_default_module 仍为 True（核心回归点）
         self.win.apply_all()
         self.assertTrue(self.win.project.use_default_module)
-        self.assertEqual(self.win.project.sfx_module, "")
+        # 展示路径不应写进配置脚本，只写 UseDefMod
+        from app.config_builder import build_config
+        full = build_config(self.win.project)[1]
+        self.assertIn("7zSFXBuilder_UseDefMod=7zsd_LZMA", full)
+        self.assertNotIn("7zSFXBuilder_SFXModule=", full)
+
+    def test_apply_fills_default_module_path_for_display(self):
+        """使用随包模块时，总览页路径框应回填实际模块路径（如全新工程）。"""
+        p = self.win.project
+        p.use_default_module = True
+        p.default_module = "7zsd_LZMA2"
+        p.sfx_module = ""
+        self.win.apply_all()
+        expected = os.path.join(APP_DIR, "3rdParty", "Modules",
+                                "7zsd_LZMA2.sfx")
+        self.assertEqual(self.win.tab_sfx.inp_mod.text(), expected)
+        self.assertFalse(self.win.tab_sfx.chk_mod.isChecked())
+        self.assertTrue(p.use_default_module)
 
     def test_options_dialog_custom_7z_path_reaches_project(self):
         """BUG-2 回归：选项框自定义 7z 路径必须写入工程字段 custom_7z_path，

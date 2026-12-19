@@ -348,10 +348,7 @@ class TabSfxFile(BaseTab):
         from ui.dialogs.sfx_info_dialog import SfxInfoDialog
         module = self.inp_mod.text().strip()
         if not module and self._project.use_default_module:
-            app_dir = getattr(self.window(), "app_dir", "")
-            if app_dir:
-                module = os.path.join(app_dir, "3rdParty", "Modules",
-                                      self._project.default_module + ".sfx")
+            module = self._default_module_path()
         if not module or not os.path.isfile(module):
             QMessageBox.warning(self, TR("warning"),
                                 TR("msg_file_missing", module or "-"))
@@ -378,12 +375,20 @@ class TabSfxFile(BaseTab):
         # 构建引擎按 custom_7z_path 优先，否则回退随包路径。
         p.custom_7z_path = "" if o["7z_path"] == self._default_7z_path() \
             else o["7z_path"]
-        # 关键修复：勾选「使用下列自解压模块」并保存后，必须清空总览页残留的
-        # 显式模块路径。否则 collect() 会因残留路径把 use_default_module 重新
-        # 拍回 False，用户刚选的模块在构建时被旧路径顶掉（封板前用户反馈）。
+        # 勾选「使用下列自解压模块」后，总览页显示实际会用的随包模块路径，
+        # 但不勾选「添加路径到配置文件」——它是展示值，不是显式路径。
+        # collect() 会识别这一状态，不会把 use_default_module 拍回 False。
         if o["use_default_mod"]:
-            self.inp_mod.clear()
-            self.chk_mod.setChecked(False)
+            # 屏蔽控件信号：先取消勾选再改文本，中间的旧路径不能触发
+            # collect_all 把 use_default_module 拍回 False。
+            self.chk_mod.blockSignals(True)
+            self.inp_mod.blockSignals(True)
+            try:
+                self.chk_mod.setChecked(False)
+                self.inp_mod.setText(self._default_module_path())
+            finally:
+                self.inp_mod.blockSignals(False)
+                self.chk_mod.blockSignals(False)
         # 选中参数保存到配置.ini（下次启动仍生效）
         settings = getattr(win, "settings", None)
         if settings is not None:
@@ -404,6 +409,12 @@ class TabSfxFile(BaseTab):
         """随包 7z.exe 的默认路径（与选项对话框初始值一致）。"""
         app_dir = getattr(self.window(), "app_dir", os.getcwd())
         return os.path.join(app_dir, "3rdParty", "7z.exe")
+
+    def _default_module_path(self, module: str | None = None) -> str:
+        """随包自解压模块的路径；仅用于界面展示，不写入配置脚本。"""
+        module = module if module is not None else self._project.default_module
+        app_dir = getattr(self.window(), "app_dir", os.getcwd())
+        return os.path.join(app_dir, "3rdParty", "Modules", module + ".sfx")
 
     def on_edit_version(self):
         from ui.dialogs.version_dialog import VersionInfoDialog
@@ -435,7 +446,16 @@ class TabSfxFile(BaseTab):
         p.archive_checked = self.chk_arc.isChecked()
         p.sfx_module = self.inp_mod.text()
         p.module_checked = self.chk_mod.isChecked()
-        if p.sfx_module:
+        # 选项框选中随包模块后，路径框回填的是展示值（勾选框未勾），
+        # 不能把它当成显式路径，否则会把刚选好的模块顶掉。
+        informational_default = (
+            p.use_default_module
+            and not p.module_checked
+            and p.sfx_module.strip()
+            and os.path.normcase(p.sfx_module.strip())
+            == os.path.normcase(self._default_module_path(p.default_module))
+        )
+        if p.sfx_module and not informational_default:
             p.use_default_module = False
         p.sfx_name = self.inp_name.text()
         p.name_checked = self.chk_name.isChecked()
@@ -448,8 +468,20 @@ class TabSfxFile(BaseTab):
             self.inp_cfgscript.setText(p.ext_cfg_file if p.use_ext_cfg else "")
             self.inp_arc.setText(p.archive)
             self.chk_arc.setChecked(p.archive_checked)
-            self.inp_mod.setText(p.sfx_module)
-            self.chk_mod.setChecked(p.module_checked)
+            # 使用随包模块时回填实际路径，方便「打开 / 信息」按钮直接使用；
+            # 勾选框保持未勾选，配置脚本里仍只写 UseDefMod。
+            informational = p.use_default_module and (
+                not p.sfx_module
+                or os.path.normcase(p.sfx_module.strip())
+                == os.path.normcase(self._default_module_path(p.default_module))
+            )
+            if informational:
+                self.chk_mod.setChecked(False)
+                self.inp_mod.setText(p.sfx_module or
+                                     self._default_module_path(p.default_module))
+            else:
+                self.chk_mod.setChecked(p.module_checked)
+                self.inp_mod.setText(p.sfx_module)
             self.inp_name.setText(p.sfx_name)
             self.chk_name.setChecked(p.name_checked)
             self.inp_icon.setText(p.sfx_icon)
