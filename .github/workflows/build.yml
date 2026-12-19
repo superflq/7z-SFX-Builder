@@ -54,7 +54,9 @@ jobs:
       - name: Package versioned zip
         shell: pwsh
         run: |
-          $tag = if ("${{ inputs.tag }}" -ne "") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $tag = if ("${{ inputs.tag }}" -ne "") { "${{ inputs.tag }}" } elseif ("${{ github.event_name }}" -eq "pull_request") { "pr-${{ github.event.number }}" } else { "${{ github.ref_name }}" }
+          # PR 事件的 github.ref_name 形如 1/merge，斜杠不能出现在文件名里
+          $tag = $tag -replace '[\\/:*?"<>|]', '-'
           "ZIP_NAME=7zSFXBuilder-win64-$tag.zip" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Compress-Archive -Path "dist/7z SFX Builder" -DestinationPath "7zSFXBuilder-win64-$tag.zip" -Force
           Write-Output "打包完成：7zSFXBuilder-win64-$tag.zip"
