@@ -140,6 +140,21 @@ python main.py
 - `docs/GITHUB_SETUP.md`：仓库维护、CI 自动打包与 tag 发 Release 流程。
 - `tests/`：核心模块测试与端到端测试（由 QA 维护）。
 
+## 第三方工具版本维护
+
+随包分发的第三方二进制（7-Zip / UPX / SFX 模块）采用统一的版本选型规则，便于后续升级时保持一致：
+
+> **次新 minor 版本线的最新稳定补丁版本**（latest patch release of the preceding minor line，
+> 亦称 "N-1 minor 保守跟随"）：在语义化版本 `MAJOR.MINOR.PATCH` 中，先取官方当前最新主版本线
+> 之下相邻的 minor 线（`MINOR - 1`），再取该线内 `PATCH` 最大者。这样既避开最新 minor 线可能
+> 引入的兼容性风险，又能获得上一稳定线的全部缺陷修复与安全问题修正，兼顾稳定性与安全性。
+
+- **举例**：官方最新为 `5.3.1` 时，次新 minor 线为 `5.2`，取该线最新补丁 `5.2.1`（而非 `5.3.1`）。
+- **架构选择**：UPX 固定使用 `win32`（x86）构建——兼容性最广，32 位与 64 位 Windows 均可运行。
+- **来源与校验**：升级一律从官方仓库的 Releases 下载（UPX：<https://github.com/upx/upx/releases>），
+  下载后用 Release 资产自带的 `sha256` 摘要比对一致再替换入库二进制，记录版本号与校验值。
+- **当前入库版本**：UPX `5.2.1`（`3rdParty/UPX/upx.exe`，来自 `v5.2.1` 的 `upx-5.2.1-win32.zip`）。
+
 ## 使用流程
 
 1. **准备配置**：启动后新建工程并逐页填写；或从「文件 → 打开文件」/ MRU / 拖拽载入已有 `.ini` / `.txt` / `.exe`（含内嵌工程行）。
