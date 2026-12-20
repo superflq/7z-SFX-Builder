@@ -687,6 +687,11 @@ class MainWindow(QMainWindow):
             a.setEnabled(True)
         if dlg.exe_path:
             self._set_status(TR("msfx_done", dlg.exe_path))
+            # 配置已固化进生成的 exe，视为已保存：退出/关闭不再提示保存
+            # 中间配置文件。若生成后又改动任一控件，dirty 会被重新置位，
+            # 仍会按规则提醒，避免丢失未固化的修改。
+            self.dirty = False
+            self._update_title()
 
     # ------------------------------------------------------------------
     # 菜单动作（T16）

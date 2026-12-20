@@ -808,6 +808,58 @@ class TestMainWindowDragDropAndBuild:
         assert all(a.isEnabled() for a in window.actions_toolbar)
         assert "out.exe" in window.status_label.text()
 
+    def test_build_success_clears_dirty_and_skips_save_prompt(self, window, monkeypatch):
+        """生成 exe 成功后 dirty 清除：退出/关闭不再提示保存中间配置文件。"""
+        boxes = Boxes(monkeypatch)
+        monkeypatch.setattr("app.config_validator.validate_project", lambda *a: [])
+        d = FakeDialog(exe_path="C:/qa/out.exe")
+        monkeypatch.setattr("ui.main_window.BuildProgressDialog", lambda *a, **k: d)
+        window.tab_sfx.inp_mod.setText("m.sfx")
+        window.tab_sfx.inp_arc.setText("a.7z")
+        window.tab_sfx.inp_name.setText("out.exe")
+        assert window.dirty is True
+        window.start_build()
+        assert d.exec_calls == 1
+        assert window.dirty is False
+        assert "*" not in window.windowTitle()
+        before = len(boxes.messages)
+        assert window._confirm_if_dirty() is True
+        ev = QCloseEvent()
+        window.closeEvent(ev)
+        assert ev.isAccepted()
+        assert len(boxes.messages) == before
+
+    def test_build_fail_keeps_dirty_and_still_prompts(self, window, monkeypatch):
+        """生成失败（未产出 exe）时 dirty 保持：退出仍提示保存。"""
+        boxes = Boxes(monkeypatch)
+        monkeypatch.setattr("app.config_validator.validate_project", lambda *a: [])
+        d = FakeDialog(exe_path="")
+        monkeypatch.setattr("ui.main_window.BuildProgressDialog", lambda *a, **k: d)
+        window.tab_sfx.inp_mod.setText("m.sfx")
+        window.tab_sfx.inp_arc.setText("a.7z")
+        window.tab_sfx.inp_name.setText("out.exe")
+        assert window.dirty is True
+        window.start_build()
+        assert window.dirty is True
+        assert window._confirm_if_dirty() is False
+        assert any("配置文件已被修改" in str(m) for m in boxes.messages)
+
+    def test_build_success_then_edit_re_dirties_and_prompts(self, window, monkeypatch):
+        """生成 exe 后又改动配置：dirty 重新置位，退出仍提示。"""
+        boxes = Boxes(monkeypatch)
+        monkeypatch.setattr("app.config_validator.validate_project", lambda *a: [])
+        d = FakeDialog(exe_path="C:/qa/out.exe")
+        monkeypatch.setattr("ui.main_window.BuildProgressDialog", lambda *a, **k: d)
+        window.tab_sfx.inp_mod.setText("m.sfx")
+        window.tab_sfx.inp_arc.setText("a.7z")
+        window.tab_sfx.inp_name.setText("out.exe")
+        window.start_build()
+        assert window.dirty is False
+        window.tab_sfx.inp_name.setText("changed.exe")
+        assert window.dirty is True
+        assert window._confirm_if_dirty() is False
+        assert any("配置文件已被修改" in str(m) for m in boxes.messages)
+
     def test_open_chm_and_folder_existing_missing(self, window, monkeypatch):
         boxes = Boxes(monkeypatch)
         m = os.path.join(APP_DIR, "3rdParty", CHM_FILES["cn"])
