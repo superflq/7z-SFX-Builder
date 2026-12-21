@@ -158,7 +158,7 @@ class TestUiBadgesAndDrop(unittest.TestCase):
                 "use_upx": False, "upx_commands": "--best",
                 "use_default_mod": True, "default_module": "7zsd_LZMA",
                 "7z_path": os.path.join(APP_DIR, "3rdParty", "7z.exe"),
-                "upx_path": os.path.join(APP_DIR, "3rdParty", "UPX", "upx.exe"),
+                "upx_path": os.path.join(APP_DIR, "3rdParty", "upx.exe"),
                 "level": "Ultra", "method": "LZMA2",
                 "dict": "64 MB", "block": "Solid",
             }
@@ -218,7 +218,7 @@ class TestUiBadgesAndDrop(unittest.TestCase):
                 "use_upx": False, "upx_commands": "--best",
                 "use_default_mod": True, "default_module": "7zsd_LZMA2",
                 "7z_path": fake_7z,
-                "upx_path": os.path.join(APP_DIR, "3rdParty", "UPX", "upx.exe"),
+                "upx_path": os.path.join(APP_DIR, "3rdParty", "upx.exe"),
                 "level": "Ultra", "method": "LZMA2",
                 "dict": "64 MB", "block": "Solid",
             }

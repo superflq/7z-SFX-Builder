@@ -157,7 +157,7 @@ class BuildProgressDialog(QDialog):
                               p.default_module + ".sfx") if p.use_default_module \
             else p.sfx_module
         sevenzip = os.path.join(app_dir, "3rdParty", "7z.exe")
-        upx = os.path.join(app_dir, "3rdParty", "UPX", "upx.exe")
+        upx = os.path.join(app_dir, "3rdParty", "upx.exe")
         info = "\r\n".join([
             "7z SFX Builder 诊断包 / Diagnostics",
             f"时间: {__import__('datetime').datetime.now().isoformat(timespec='seconds')}",

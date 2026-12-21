@@ -6,7 +6,7 @@
 2. 7-Zip：路径默认 3rdParty\\7z.exe（界面按相对主程序目录简洁展示），
    可修改；「7-Zip 配置」对话框按最新 26.06 版本提供压缩等级 / 算法 /
    字典 / 固实块。
-3. 用 UPX 压缩自解压模块：UPX 路径（默认 3rdParty\\UPX\\upx.exe，可浏览
+3. 用 UPX 压缩自解压模块：UPX 路径（默认 3rdParty\\upx.exe，可浏览
    修改）+ 参数下拉；按当前选定的 UPX 路径自动检测版本，提示
    --all-methods / --ultra-brute 等参数是否受支持（--all-methods 需 UPX >= 4.0）。
 """
@@ -172,6 +172,12 @@ class SfxFileOptionsDialog(QDialog):
         btn_browse.setToolTip(TR("browse"))
         btn_browse.clicked.connect(self._browse_7z)
         p_row.addWidget(btn_browse)
+        btn_info_7z = QPushButton()
+        btn_info_7z.setObjectName("iconBtn")
+        btn_info_7z.setIcon(get_icon("info", 16))
+        btn_info_7z.setToolTip(TR("sfxinfo_title"))
+        btn_info_7z.clicked.connect(lambda: self._show_tool_info(self.inp_7z))
+        p_row.addWidget(btn_info_7z)
         z7_lay.addLayout(p_row)
         cfg_row = QHBoxLayout()
         btn_cfg = QPushButton(TR("sfxopt_7z_cfg"))
@@ -193,7 +199,7 @@ class SfxFileOptionsDialog(QDialog):
         upx_row = QHBoxLayout()
         upx_row.addWidget(QLabel(TR("sfxopt_upx_path")))
         self.inp_upx_path = QLineEdit(display_path(
-            os.path.join(app_dir, "3rdParty", "UPX", "upx.exe"), app_dir))
+            os.path.join(app_dir, "3rdParty", "upx.exe"), app_dir))
         upx_row.addWidget(self.inp_upx_path, 1)
         btn_browse_upx = QPushButton()
         btn_browse_upx.setObjectName("iconBtn")
@@ -201,6 +207,12 @@ class SfxFileOptionsDialog(QDialog):
         btn_browse_upx.setToolTip(TR("browse"))
         btn_browse_upx.clicked.connect(self._browse_upx)
         upx_row.addWidget(btn_browse_upx)
+        btn_info_upx = QPushButton()
+        btn_info_upx.setObjectName("iconBtn")
+        btn_info_upx.setIcon(get_icon("info", 16))
+        btn_info_upx.setToolTip(TR("sfxinfo_title"))
+        btn_info_upx.clicked.connect(lambda: self._show_tool_info(self.inp_upx_path))
+        upx_row.addWidget(btn_info_upx)
         upx_lay.addLayout(upx_row)
         self.inp_upx_path.editingFinished.connect(self._redetect_upx)
         self.chk_upx = QCheckBox(TR("sfxopt_use_upx"))
@@ -233,7 +245,7 @@ class SfxFileOptionsDialog(QDialog):
         custom = resolve_path(self.inp_upx_path.text(), self.app_dir)
         if custom and os.path.isfile(custom):
             return custom
-        return os.path.join(self.app_dir, "3rdParty", "UPX", "upx.exe")
+        return os.path.join(self.app_dir, "3rdParty", "upx.exe")
 
     def _redetect_upx(self):
         """UPX 路径变更后重新检测版本并刷新提示。"""
@@ -265,6 +277,13 @@ class SfxFileOptionsDialog(QDialog):
         from ui.dialogs.sfx_info_dialog import SfxInfoDialog
         path = os.path.join(self.modules_dir,
                             self.cmb_mod.currentText() + ".sfx")
+        if os.path.isfile(path):
+            SfxInfoDialog(self, path).exec()
+
+    def _show_tool_info(self, line_edit):
+        """7-Zip / UPX 信息按钮：按当前输入框路径展示 PE 版本资源。"""
+        from ui.dialogs.sfx_info_dialog import SfxInfoDialog
+        path = resolve_path(line_edit.text(), self.app_dir)
         if os.path.isfile(path):
             SfxInfoDialog(self, path).exec()
 

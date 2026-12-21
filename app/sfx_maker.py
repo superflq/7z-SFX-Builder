@@ -57,7 +57,7 @@ class SFXBuilder:
         self.app_dir = app_dir
         self.third_party = os.path.join(app_dir, "3rdParty")
         self.modules_dir = os.path.join(self.third_party, "Modules")
-        self.upx_exe = os.path.join(self.third_party, "UPX", "upx.exe")
+        self.upx_exe = os.path.join(self.third_party, "upx.exe")
         self.report = report or (lambda *args, **kwargs: None)
 
     def _write_cfg(self, path: str, text: str) -> None:

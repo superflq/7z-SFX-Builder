@@ -66,7 +66,7 @@ class OptionsDialog(QDialog):
         self.inp_7z.setText(display_path(
             opts.get("7z_path", "") or self._bundled_7z(), self._app_dir()))
         lay_p.addRow(TR("opts_7z"), self.inp_7z)
-        # UPX 路径：与 7z.exe 同语义（空 = 随包 3rdParty/UPX/upx.exe）
+        # UPX 路径：与 7z.exe 同语义（空 = 随包 3rdParty/upx.exe）
         self.inp_upx_path = PathInput(mode="file", filters=TR("filter_exe"),
                                       display_dir=self._app_dir())
         self.inp_upx_path.setText(display_path(
@@ -109,7 +109,7 @@ class OptionsDialog(QDialog):
 
     def _bundled_upx(self) -> str:
         """随包 upx.exe 路径。"""
-        return os.path.join(self._app_dir(), "3rdParty", "UPX", "upx.exe")
+        return os.path.join(self._app_dir(), "3rdParty", "upx.exe")
 
     def accept(self):
         self.options = {attr: chk.isChecked() for attr, chk in self.checks.items()}

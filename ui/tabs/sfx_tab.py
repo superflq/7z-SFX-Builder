@@ -391,7 +391,7 @@ class TabSfxFile(BaseTab):
         # 构建引擎按 custom_7z_path 优先，否则回退随包路径。
         p.custom_7z_path = "" if o["7z_path"] == self._default_7z_path() \
             else o["7z_path"]
-        # UPX 自定义路径同语义（空 = 随包 3rdParty/UPX/upx.exe）
+        # UPX 自定义路径同语义（空 = 随包 3rdParty/upx.exe）
         p.custom_upx_path = "" if o["upx_path"] == self._default_upx_path() \
             else o["upx_path"]
         # 勾选「使用下列自解压模块」后，总览页显示实际会用的随包模块路径，
@@ -421,7 +421,7 @@ class TabSfxFile(BaseTab):
                 "7z_path": o["7z_path"] if o["7z_path"] !=
                            os.path.join(app_dir, "3rdParty", "7z.exe") else "",
                 "upx_path": o["upx_path"] if o["upx_path"] !=
-                            os.path.join(app_dir, "3rdParty", "UPX", "upx.exe") else "",
+                            os.path.join(app_dir, "3rdParty", "upx.exe") else "",
             })
             settings.save_main(m)
         self.changed.emit()
@@ -434,7 +434,7 @@ class TabSfxFile(BaseTab):
     def _default_upx_path(self) -> str:
         """随包 upx.exe 的默认路径（与选项对话框初始值一致）。"""
         app_dir = getattr(self.window(), "app_dir", os.getcwd())
-        return os.path.join(app_dir, "3rdParty", "UPX", "upx.exe")
+        return os.path.join(app_dir, "3rdParty", "upx.exe")
 
     def _default_module_path(self, module: str | None = None) -> str:
         """随包自解压模块的路径；仅用于界面展示，不写入配置脚本。"""

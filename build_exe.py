@@ -5,7 +5,7 @@
     7z SFX Builder/
         7z SFX Builder.exe    ← onefile 单文件，图标内嵌于 PE 资源
         Settings.ini          ← 由 Settings.ensure_default() 生成的干净示例配置
-        3rdParty/             ← 7z.exe / Modules / UPX / CHM
+        3rdParty/             ← 7z.exe / upx.exe / Modules / CHM
 
 对比旧 onedir 布局的瘦身点：
 - 无 _internal/：PyInstaller --onefile 把运行库打进 exe；

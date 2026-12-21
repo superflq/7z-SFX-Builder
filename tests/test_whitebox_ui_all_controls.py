@@ -346,7 +346,8 @@ class TestMainWindowMenusAndToolbar:
         for key in ("mi_help", "mi_site", "mi_3rd", "mi_about"):
             assert TR(key) in help_texts
         m_3rd = action_by_text(m_help, TR("mi_3rd")).menu()
-        assert [a.text() for a in m_3rd.actions()] == [TR("mi_sfxmod"), TR("mi_upx")]
+        # UPX 已并入 3rdParty 根目录，三方工具菜单仅剩模块项
+        assert [a.text() for a in m_3rd.actions()] == [TR("mi_sfxmod")]
 
     def test_toolbar_every_action_triggers_own_slot(self, window, monkeypatch):
         mapping = [
@@ -431,8 +432,7 @@ class TestMainWindowMenusAndToolbar:
         monkeypatch.setattr(window, "on_open_folder", lambda p: seen.append(p))
         m_help = menu_by_text(window, "menu_help")
         m_3rd = action_by_text(m_help, TR("mi_3rd"))
-        expected = [os.path.join(APP_DIR, "3rdParty", "Modules"),
-                    os.path.join(APP_DIR, "3rdParty", "UPX")]
+        expected = [os.path.join(APP_DIR, "3rdParty", "Modules")]
         for a, exp in zip(m_3rd.menu().actions(), expected):
             a.trigger()
         assert seen == expected
@@ -2118,7 +2118,7 @@ class TestSfxOptionsAndInfoDialogs:
         assert resolve_path(dlg.inp_7z.text(), APP_DIR) == \
             os.path.join(APP_DIR, "3rdParty", "7z.exe")
         assert resolve_path(dlg.inp_upx_path.text(), APP_DIR) == \
-            os.path.join(APP_DIR, "3rdParty", "UPX", "upx.exe")
+            os.path.join(APP_DIR, "3rdParty", "upx.exe")
         # 逐控件操作
         dlg.chk_upx.setChecked(True)
         dlg.cmb_upx.setCurrentText("--brute")

@@ -167,12 +167,9 @@ class MainWindow(QMainWindow):
         m_lang.addAction(self.act_lang_en)
         act_preset2 = QAction(get_icon("preset", 16), TR("mi_preset_mgr"), self)
         act_preset2.triggered.connect(self.on_preset_manager)
-        # 快捷键：与工具栏动作并存（工具栏按钮本身不带快捷键，无冲突）
-        act_preset2.setShortcut("Ctrl+Shift+B")
         m_sets.addAction(act_preset2)
         act_verpreset2 = QAction(get_icon("shield_check", 16), TR("mi_verpreset"), self)
         act_verpreset2.triggered.connect(self.on_version_preset)
-        act_verpreset2.setShortcut("Ctrl+Shift+V")
         m_sets.addAction(act_verpreset2)
         # 帮助（语言自适应：跟随当前界面语言打开对应 CHM 文档）
         m_help = mb.addMenu(TR("menu_help"))
@@ -186,11 +183,8 @@ class MainWindow(QMainWindow):
         act_mod = QAction(get_icon("compress", 16), TR("mi_sfxmod"), self)
         act_mod.triggered.connect(lambda: self.on_open_folder(
             os.path.join(self.app_dir, "3rdParty", "Modules")))
-        act_upx = QAction(get_icon("test", 16), TR("mi_upx"), self)
-        act_upx.triggered.connect(lambda: self.on_open_folder(
-            os.path.join(self.app_dir, "3rdParty", "UPX")))
-        for a in (act_mod, act_upx):
-            m_3rd.addAction(a)
+        # UPX 已并入 3rdParty 根目录（upx.exe），不再有独立目录，菜单仅保留模块项
+        m_3rd.addAction(act_mod)
         m_help.addSeparator()
         act_about = QAction(get_icon("info", 16), TR("mi_about"), self)
         act_about.triggered.connect(self.on_about)
@@ -754,7 +748,7 @@ class MainWindow(QMainWindow):
                     os.path.normcase(merged["7z_path"]) == os.path.normcase(bundled):
                 merged["7z_path"] = ""
             # UPX 路径同语义：等于随包路径时归一化为空串
-            bundled_upx = os.path.join(self.app_dir, "3rdParty", "UPX", "upx.exe")
+            bundled_upx = os.path.join(self.app_dir, "3rdParty", "upx.exe")
             if merged.get("upx_path") and \
                     os.path.normcase(merged["upx_path"]) == os.path.normcase(bundled_upx):
                 merged["upx_path"] = ""

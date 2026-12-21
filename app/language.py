@@ -2,7 +2,7 @@
 
 # 应用版本号单一来源：界面标题、打包 exe 的版本资源（build_exe.py）均由此派生，
 # 升版只改这一处。任何一段不得含数字 4（项目版本号规则）。
-APP_VERSION = "3.5.0.23"
+APP_VERSION = "3.6.0.0"
 
 LANG = {
     "zh": {
@@ -17,7 +17,7 @@ LANG = {
         "mi_help": "帮助(&P)", "mi_site": "主页(&S)",
         "mi_3rd": "3rd Party", "mi_sfxmod": "自解压模块",
         "mi_upx": "UPX", "mi_about": "关于(&B)",
-        "mi_preset_mgr": "预置配置管理", "mi_verpreset": "预置版本信息(&V)",
+        "mi_preset_mgr": "预置配置管理(&B)", "mi_verpreset": "预置版本信息(&V)",
         # 工具栏
         "tb_open": "打开文件", "tb_save": "保存", "tb_saveas": "另存为", "tb_close": "关闭文件",
         "tb_preset": "预置配置管理", "tb_verpreset": "预置版本信息",
@@ -79,7 +79,7 @@ LANG = {
         "sfxinfo_size": "文件大小：{} KB", "sfxinfo_translation": "语言代码页：{}",
         "sfxopt_upx_group": "用 UPX 压缩自解压模块", "sfxopt_use_upx": "用 UPX 压缩自解压模块",
         "sfxopt_upx_ok": "UPX 版本 {}，当前参数受支持。",
-        "sfxopt_upx_missing": "未找到随包 UPX（3rdParty\\UPX\\upx.exe），构建时将跳过压缩步骤。",
+        "sfxopt_upx_missing": "未找到随包 UPX（3rdParty\\upx.exe），构建时将跳过压缩步骤。",
         "sfxopt_upx_unsupported": "参数 {} 需要 UPX >= {}（当前版本过低，构建可能失败）",
         "sfxopt_mod_group": "自解压模块", "sfxopt_use_default_mod": "使用下列自解压模块（选中结果保存到配置.ini）",
         "sfxopt_mod_note": "扫描 3rdParty\\Modules 目录下全部 SFX 模块供选择；模块决定解压界面与压缩内核。",
@@ -284,7 +284,7 @@ LANG = {
         "mi_help": "Hel&p", "mi_site": "Home (&S)",
         "mi_3rd": "3rd Party", "mi_sfxmod": "SFX Modules",
         "mi_upx": "UPX", "mi_about": "&About",
-        "mi_preset_mgr": "Preset Config Manager", "mi_verpreset": "&Version Preset",
+        "mi_preset_mgr": "&Preset Config Manager", "mi_verpreset": "&Version Preset",
         "tb_open": "Open File", "tb_save": "Save", "tb_saveas": "Save As", "tb_close": "Close File",
         "tb_preset": "Preset Config Manager", "tb_verpreset": "Version Preset",
         "tb_makesfx": "Create SFX", "tb_opts": "Program Options",
@@ -338,7 +338,7 @@ LANG = {
         "sfxinfo_size": "File size: {} KB", "sfxinfo_translation": "Language codepage: {}",
         "sfxopt_upx_group": "Compress SFX module with UPX", "sfxopt_use_upx": "Compress SFX module with UPX",
         "sfxopt_upx_ok": "UPX version {}; current parameters are supported.",
-        "sfxopt_upx_missing": "Bundled UPX not found (3rdParty\\UPX\\upx.exe); compression will be skipped during build.",
+        "sfxopt_upx_missing": "Bundled UPX not found (3rdParty\\upx.exe); compression will be skipped during build.",
         "sfxopt_upx_unsupported": "Option {} requires UPX >= {} (current version is too old, build may fail)",
         "sfxopt_mod_group": "SFX module", "sfxopt_use_default_mod": "Use the SFX module below (saved to Settings.ini)",
         "sfxopt_mod_note": "Scans all SFX modules in 3rdParty\\Modules; the module defines the extraction UI and compression kernel.",

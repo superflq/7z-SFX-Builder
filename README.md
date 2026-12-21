@@ -72,7 +72,7 @@ zip 解压后顶层为 `7z SFX Builder/`，内含：
 7z SFX Builder/
 ├── 7z SFX Builder.exe   ← 主程序
 ├── Settings.ini          ← 干净示例配置（Lang=Chinese、7z 路径留空、无绝对盘符、空 MRU/预置）
-└── 3rdParty/             ← 7z.exe / Modules（10 个 SFX）/ UPX / CHM
+└── 3rdParty/             ← 7z.exe / upx.exe / Modules（10 个 SFX）/ CHM
 ```
 
 主程序为 onefile 单文件 exe：窗口图标内嵌于 exe 资源，运行库已打进 exe，无需 `Icon/`、`_internal/` 目录。
@@ -122,7 +122,7 @@ python main.py
 └── 7zSFXBuilderPy/              ← 本仓库（Python 源码根目录）
     ├── main.py                  ← 程序入口（含 frozen 路径适配）
     ├── build_exe.py             ← PyInstaller 打包脚本
-    ├── 3rdParty/                ← 已入库：7z.exe / 7z.dll / Modules/*.sfx / UPX / CHM / UPSTREAM_VERSION.txt
+    ├── 3rdParty/                ← 已入库：7z.exe / 7z.dll / Modules/*.sfx / upx.exe / CHM / UPSTREAM_VERSION.txt
     ├── Icon/                    ← 已入库：icon.ico（程序/打包图标）与 icon_24x24.ico（测试用小图标）
     ├── app/                     ← 引擎层：配置生成/解析、构建、设置、语言、资源更新
     ├── ui/                      ← 界面层：主窗口、9 标签页、对话框、控件、主题、图标
@@ -154,7 +154,7 @@ python main.py
 - **架构选择**：UPX 固定使用 `win32`（x86）构建——兼容性最广，32 位与 64 位 Windows 均可运行。
 - **来源与校验**：升级一律从官方仓库的 Releases 下载（UPX：<https://github.com/upx/upx/releases>），
   下载后用 Release 资产自带的 `sha256` 摘要比对一致再替换入库二进制，记录版本号与校验值。
-- **当前入库版本**：UPX `5.2.1`（`3rdParty/UPX/upx.exe`，来自 `v5.2.1` 的 `upx-5.2.1-win32.zip`）。
+- **当前入库版本**：UPX `5.2.1`（`3rdParty/upx.exe`，来自 `v5.2.1` 的 `upx-5.2.1-win32.zip`；自 v3.6.0.0 起 upx.exe 直接位于 3rdParty 根目录，不再放 UPX 子目录）。
 
 ## 使用流程
 
