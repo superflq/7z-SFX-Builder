@@ -61,12 +61,14 @@ class OptionsDialog(QDialog):
         # 7z.exe 路径（留空即由 SFXBuilder 使用 app_dir/3rdParty/7z.exe）。
         # 界面按「相对主程序目录」简洁展示实际使用的程序；保存时还原为
         # 绝对路径，等于随包路径则归一化为空串（main_window.on_options）。
-        self.inp_7z = PathInput(mode="file", filters=TR("filter_exe"))
+        self.inp_7z = PathInput(mode="file", filters=TR("filter_exe"),
+                                display_dir=self._app_dir())
         self.inp_7z.setText(display_path(
             opts.get("7z_path", "") or self._bundled_7z(), self._app_dir()))
         lay_p.addRow(TR("opts_7z"), self.inp_7z)
         # UPX 路径：与 7z.exe 同语义（空 = 随包 3rdParty/UPX/upx.exe）
-        self.inp_upx_path = PathInput(mode="file", filters=TR("filter_exe"))
+        self.inp_upx_path = PathInput(mode="file", filters=TR("filter_exe"),
+                                      display_dir=self._app_dir())
         self.inp_upx_path.setText(display_path(
             opts.get("upx_path", "") or self._bundled_upx(), self._app_dir()))
         lay_p.addRow(TR("opts_upx_path"), self.inp_upx_path)

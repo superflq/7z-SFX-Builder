@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 from ui.theme import ACCENT
 from ui.icons import get_icon
 from app.language import TR
+from app.paths import display_path, resolve_path
 
 
 # 7zSD 模块变量表（仅模块参数内可用；文档 docs/configinfo.html）
@@ -60,10 +61,15 @@ class PathInput(QWidget):
     """路径输入 + 浏览按钮 + 可选快捷菜单按钮（对应原版金色小按钮）。"""
 
     def __init__(self, placeholder="", mode="file", filters="", parent=None,
-                 extra_buttons=False, show_info=False, info_callback=None):
+                 extra_buttons=False, show_info=False, info_callback=None,
+                 display_dir=None):
         super().__init__(parent)
         self.mode = mode  # file / save / dir
         self.filters = filters or TR("all_files")
+        # display_dir：主程序目录。设置后「浏览」行为走简洁化闭环——
+        # 对话框起点用当前文本还原出的绝对路径，选完后按相对 display_dir
+        # 的简洁形式回填（如 .\3rdParty\7z.exe），与初始展示语义一致。
+        self.display_dir = display_dir
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
@@ -89,6 +95,10 @@ class PathInput(QWidget):
 
     def browse(self):
         cur = self.edit.text() or os.getcwd()
+        if self.display_dir:
+            # 相对展示值（.\3rdParty\7z.exe）还原为绝对路径作起点，
+            # 否则文件对话框会相对进程 cwd 解析，落错目录。
+            cur = resolve_path(cur, self.display_dir) or os.getcwd()
         if self.mode == "dir":
             path = QFileDialog.getExistingDirectory(self, TR("browse"), cur)
         elif self.mode == "save":
@@ -96,7 +106,8 @@ class PathInput(QWidget):
         else:
             path, _ = QFileDialog.getOpenFileName(self, TR("browse"), cur, self.filters)
         if path:
-            self.edit.setText(path)
+            self.edit.setText(
+                display_path(path, self.display_dir) if self.display_dir else path)
 
     def text(self):
         return self.edit.text()

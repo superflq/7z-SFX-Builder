@@ -4,11 +4,11 @@
 1. 使用下列自解压模块：扫描 3rdParty\\Modules\\*.sfx 供选择，
    选中结果保存到配置.ini（DefaultSFXMod）；信息按钮查看模块详情。
 2. 7-Zip：路径默认 3rdParty\\7z.exe（界面按相对主程序目录简洁展示），
-   可修改；下方同时展示 UPX 路径（默认 3rdParty\\UPX\\upx.exe，可浏览修改）；
-   「7-Zip 配置」对话框按最新 26.06 版本提供压缩等级 / 算法 / 字典 / 固实块。
-3. 用 UPX 压缩自解压模块：参数下拉可选；按当前选定的 UPX 路径自动检测
-   版本，提示 --all-methods / --ultra-brute 等参数是否受支持
-   （--all-methods 需 UPX >= 4.0）。
+   可修改；「7-Zip 配置」对话框按最新 26.06 版本提供压缩等级 / 算法 /
+   字典 / 固实块。
+3. 用 UPX 压缩自解压模块：UPX 路径（默认 3rdParty\\UPX\\upx.exe，可浏览
+   修改）+ 参数下拉；按当前选定的 UPX 路径自动检测版本，提示
+   --all-methods / --ultra-brute 等参数是否受支持（--all-methods 需 UPX >= 4.0）。
 """
 from __future__ import annotations
 
@@ -158,7 +158,7 @@ class SfxFileOptionsDialog(QDialog):
         mod_lay.addWidget(note)
         lay.addWidget(grp_mod)
 
-        # ---- 7-Zip（第 2 组，含 UPX 路径行）----
+        # ---- 7-Zip（第 2 组）----
         grp_7z = QGroupBox("7-Zip")
         z7_lay = QVBoxLayout(grp_7z)
         p_row = QHBoxLayout()
@@ -173,20 +173,6 @@ class SfxFileOptionsDialog(QDialog):
         btn_browse.clicked.connect(self._browse_7z)
         p_row.addWidget(btn_browse)
         z7_lay.addLayout(p_row)
-        # UPX 路径（显示在 7-Zip 路径下方，随包默认 3rdParty/UPX/upx.exe）
-        upx_row = QHBoxLayout()
-        upx_row.addWidget(QLabel(TR("sfxopt_upx_path")))
-        self.inp_upx_path = QLineEdit(display_path(
-            os.path.join(app_dir, "3rdParty", "UPX", "upx.exe"), app_dir))
-        upx_row.addWidget(self.inp_upx_path, 1)
-        btn_browse_upx = QPushButton()
-        btn_browse_upx.setObjectName("iconBtn")
-        btn_browse_upx.setIcon(get_icon("folder", 16))
-        btn_browse_upx.setToolTip(TR("browse"))
-        btn_browse_upx.clicked.connect(self._browse_upx)
-        upx_row.addWidget(btn_browse_upx)
-        z7_lay.addLayout(upx_row)
-        self.inp_upx_path.editingFinished.connect(self._redetect_upx)
         cfg_row = QHBoxLayout()
         btn_cfg = QPushButton(TR("sfxopt_7z_cfg"))
         btn_cfg.setIcon(get_icon("compress", 16))
@@ -201,9 +187,22 @@ class SfxFileOptionsDialog(QDialog):
         z7_lay.addWidget(self.lbl_7z_cfg)
         lay.addWidget(grp_7z)
 
-        # ---- UPX（第 3 组：压缩开关 + 参数）----
+        # ---- UPX（第 3 组：路径 + 压缩开关 + 参数）----
         grp_upx = QGroupBox(TR("sfxopt_upx_group"))
         upx_lay = QVBoxLayout(grp_upx)
+        upx_row = QHBoxLayout()
+        upx_row.addWidget(QLabel(TR("sfxopt_upx_path")))
+        self.inp_upx_path = QLineEdit(display_path(
+            os.path.join(app_dir, "3rdParty", "UPX", "upx.exe"), app_dir))
+        upx_row.addWidget(self.inp_upx_path, 1)
+        btn_browse_upx = QPushButton()
+        btn_browse_upx.setObjectName("iconBtn")
+        btn_browse_upx.setIcon(get_icon("folder", 16))
+        btn_browse_upx.setToolTip(TR("browse"))
+        btn_browse_upx.clicked.connect(self._browse_upx)
+        upx_row.addWidget(btn_browse_upx)
+        upx_lay.addLayout(upx_row)
+        self.inp_upx_path.editingFinished.connect(self._redetect_upx)
         self.chk_upx = QCheckBox(TR("sfxopt_use_upx"))
         self.chk_upx.setChecked(project.use_upx)
         upx_lay.addWidget(self.chk_upx)
@@ -271,18 +270,20 @@ class SfxFileOptionsDialog(QDialog):
 
     # ---- 7-Zip ----
     def _browse_7z(self):
+        # 起点用当前展示值还原的绝对路径（.\3rdParty\7z.exe 直接传给
+        # 文件对话框会相对进程 cwd 解析而落错目录）；选完回填简洁形式。
+        start = resolve_path(self.inp_7z.text(), self.app_dir) or self.app_dir
         path, _ = QFileDialog.getOpenFileName(self, TR("browse"),
-                                              self.inp_7z.text(),
-                                              TR("filter_exe"))
+                                              start, TR("filter_exe"))
         if path:
-            self.inp_7z.setText(path)
+            self.inp_7z.setText(display_path(path, self.app_dir))
 
     def _browse_upx(self):
+        start = resolve_path(self.inp_upx_path.text(), self.app_dir) or self.app_dir
         path, _ = QFileDialog.getOpenFileName(self, TR("browse"),
-                                              self.inp_upx_path.text(),
-                                              TR("filter_exe"))
+                                              start, TR("filter_exe"))
         if path:
-            self.inp_upx_path.setText(path)
+            self.inp_upx_path.setText(display_path(path, self.app_dir))
             self._redetect_upx()
 
     def _on_zip_config(self):
