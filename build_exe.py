@@ -130,6 +130,98 @@ def _copy_resource(name: str) -> None:
     print(f"[资源] {name} -> {dst}（{count} 个文件）")
 
 
+# exe 版本资源字段（PE 属性「详细信息」）。公司/版权按项目署名固定，
+# 版本字段随 app/language.py 的 APP_VERSION 生成，升版无需改这里。
+_VERSION_BASE_FIELDS = {
+    "CompanyName": "by ICE.Q",
+    "LegalCopyright": "Copyright © 2026 by ICE.Q",
+    "ProductName": APP_NAME,
+    "FileDescription": "7z SFX Builder - 7z 自解压安装包构建工具（Python 版）",
+    "OriginalFilename": f"{APP_NAME}.exe",
+    "InternalName": "7zSFXBuilder",
+    "Comments": "基于 S-ZIP SFX Builder v2.1（Igor Rock）与 OlegScherbakov 7zSFX 模块，"
+                "由 PySide6 重构实现",
+}
+
+
+def _write_version_file() -> str:
+    """从 app.language.APP_VERSION 生成 PyInstaller 版本资源脚本，返回其路径。
+
+    内容为 VSVersionInfo 表达式（PyInstaller spec 的 version= 参数格式），
+    FileVersion/ProductVersion 恒与程序版本一致（单一来源）。
+    """
+    from app.language import APP_VERSION  # noqa: PLC0415 - 打包时仓库根已在 sys.path
+
+    parts = [int(x) for x in APP_VERSION.split(".")]
+    if len(parts) != 4 or any(x < 0 for x in parts):
+        raise ValueError(f"APP_VERSION 应为四段非负版本号，实际为 {APP_VERSION!r}")
+    vtuple = ", ".join(str(x) for x in parts)
+
+    lines = [
+        "# -*- coding: utf-8 -*-",
+        "# 由 build_exe.py 自动生成（勿手改；升版改 app/language.py 的 APP_VERSION）",
+        "VSVersionInfo(",
+        "  ffi=FixedFileInfo(",
+        f"    filevers=({vtuple}), prodvers=({vtuple}),",
+        "    mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)",
+        "  ),",
+        "  kids=[",
+        "    StringFileInfo([",
+        "      StringTable('040904b0', [",
+    ]
+    fields = dict(_VERSION_BASE_FIELDS)
+    fields["FileVersion"] = APP_VERSION
+    fields["ProductVersion"] = APP_VERSION
+    for key in sorted(fields):
+        value = fields[key].replace("'", "\\'")
+        lines.append(f"        StringStruct('{key}', '{value}'),")
+    lines += [
+        "      ])",
+        "    ]),",
+        "    VarFileInfo([VarStruct('Translation', [1033, 1200])])",
+        "  ]",
+        ")",
+    ]
+    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
+    path = os.path.join(ROOT, "build", "version_info.py")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    print(f"[版本] 版本资源脚本 -> {path}（FileVersion/ProductVersion = {APP_VERSION}）")
+    return path
+
+
+def _patch_spec_with_version(spec_path: str, version_file: str) -> str:
+    """向 PyInstaller 生成的 spec 注入 version= 参数（幂等性由调用方保证）。
+
+    只能走 spec：CLI 的 --version 是「显示程序版本并退出」的标志；而在成品
+    onefile exe 上用 UpdateResourceW 注入会丢弃尾部 CArchive overlay
+    （实测 27MB pkg 完好但成品只剩 346KB bootloader）。
+    """
+    with open(spec_path, "r", encoding="utf-8") as f:
+        text = f.read()
+    anchor = "    icon=["
+    if anchor not in text:
+        raise RuntimeError(f"spec 中未找到 icon 参数锚点，无法注入版本资源：{spec_path}")
+    if "version=" in text:
+        raise RuntimeError(f"spec 已含 version 参数，拒绝重复注入：{spec_path}")
+    text = text.replace(anchor, f"    version={version_file!r},\n{anchor}", 1)
+    with open(spec_path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return spec_path
+
+
+def _verify_artifact(exe_path: str, onefile: bool) -> None:
+    """发布产物自检：版本资源必须存在；onefile 的 overlay 不得丢失。"""
+    from app import win_resources  # noqa: PLC0415
+
+    if not win_resources.enum_resource_names(exe_path, win_resources.RT_VERSION):
+        raise RuntimeError("exe 中未检测到 RT_VERSION 版本资源")
+    if onefile:
+        pkg = os.path.join(ROOT, "build", APP_NAME, f"{APP_NAME}.pkg")
+        if os.path.isfile(pkg) and os.path.getsize(exe_path) <= os.path.getsize(pkg):
+            raise RuntimeError("onefile exe 不大于其 CArchive 归档，overlay 疑似丢失")
+
+
 def _write_default_ini() -> None:
     """复用 Settings.ensure_default() 生成包内示例 ini，避免与运行时默认值两处硬编码。
 
@@ -187,6 +279,17 @@ def main(onedir: bool = False) -> int:
     with _hide_unused_qt_binaries():
         pyinstaller_run(args)
 
+    # 第二遍：向生成的 spec 注入版本资源后重建（Analysis 缓存命中，耗时短）。
+    # 版本资源必须在 CArchive overlay 拼接前进 bootloader，故只能走 spec。
+    spec_path = os.path.join(ROOT, "build", f"{APP_NAME}.spec")
+    version_file = _write_version_file()
+    _patch_spec_with_version(spec_path, version_file)
+    print("[打包] 注入版本资源，按 spec 重建：", spec_path)
+    with _hide_unused_qt_binaries():
+        pyinstaller_run([spec_path, "--noconfirm",
+                         "--distpath", DIST_DIR,
+                         "--workpath", os.path.join(ROOT, "build")])
+
     if onedir:
         # onedir 模式：PyInstaller 直接把 exe + _internal/ 输出到 RELEASE_DIR
         src_exe = os.path.join(RELEASE_DIR, f"{APP_NAME}.exe")
@@ -207,6 +310,14 @@ def main(onedir: bool = False) -> int:
 
     _write_default_ini()
     _copy_resource("3rdParty")
+
+    # 发布自检：版本资源存在 + onefile overlay 完整；失败即构建失败
+    try:
+        _verify_artifact(exe, onefile=not onedir)
+    except Exception as exc:
+        print(f"[错误] 产物自检未通过：{exc}")
+        return 1
+    print("[版本] 产物自检通过（版本资源已嵌入，归档完整）")
 
     size_mb = os.path.getsize(exe) / (1024 * 1024)
     kind = "onedir 目录版" if onedir else "onefile 单文件"

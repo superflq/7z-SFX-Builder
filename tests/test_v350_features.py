@@ -307,5 +307,43 @@ class TestUiPolishRound4(unittest.TestCase):
             TR.set_lang(prev)
 
 
+class TestBuildVersionResource(unittest.TestCase):
+    """v3.5.0.18 回归：exe 版本资源单一来源与关于界面版本行。"""
+
+    def test_app_version_single_source(self):
+        """APP_VERSION 四段且不含数字 4；两种语言 app_title 均引用它。"""
+        from app.language import APP_VERSION, LANG
+        parts = APP_VERSION.split(".")
+        self.assertEqual(len(parts), 4, APP_VERSION)
+        for seg in parts:
+            self.assertTrue(seg.isdigit(), APP_VERSION)
+            self.assertNotIn("4", seg, f"版本段含数字 4：{APP_VERSION}")
+        for lang in ("zh", "en"):
+            self.assertIn("v" + APP_VERSION, LANG[lang]["app_title"], lang)
+
+    def test_about_text_contains_version(self):
+        """关于界面分两组：原版作者 / 修改版本；末行为本版本署名。"""
+        from app.language import APP_VERSION, LANG
+        for lang in ("zh", "en"):
+            text = LANG[lang]["about_text"]
+            last = text.rstrip()
+            self.assertTrue(last.endswith("v" + APP_VERSION + " · by ICE.Q"),
+                            f"{lang}: {last[-48:]!r}")
+            # 修改版本组须与原版作者组空行区分
+            self.assertIn("\n\n修改版本：" if lang == "zh" else "\n\nModified builds:", text)
+
+    def test_version_file_fields(self):
+        """build_exe 生成的版本资源脚本含署名/版权/版本且可被解析。"""
+        import build_exe
+        vf = build_exe._write_version_file()
+        with open(vf, encoding="utf-8") as f:
+            text = f.read()
+        from app.language import APP_VERSION
+        self.assertIn("'CompanyName', 'by ICE.Q'", text)
+        self.assertIn("'LegalCopyright', 'Copyright © 2026 by ICE.Q'", text)
+        self.assertIn(f"'FileVersion', '{APP_VERSION}'", text)
+        self.assertIn(f"'ProductVersion', '{APP_VERSION}'", text)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
