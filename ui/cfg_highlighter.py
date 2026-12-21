@@ -1,11 +1,11 @@
 """配置脚本语法高亮器（;!@Install@!UTF-8! ... ;!@InstallEnd@!）。
 
-配色语义（浅底只读框，与主题 QPlainTextEdit[readOnly="true"] 配合）：
-- 段落指令行（;!@Install@!UTF-8! / ;!@InstallEnd@!）：金棕色加粗——段落的开关标记
-- 参数键（Title= / RunProgram= ...）：蓝色——快速扫出配置了哪些功能
-- 引号字符串值：暗红——实际数据
-- %VAR% / {var} 变量引用：紫色——运行期才展开的占位符
-- 其他 ; 开头的注释行：灰色斜体
+配色采用 Visual Studio / VS Code Light+（编辑器最主流的浅底配色）：
+- 段落指令行（;!@Install@!UTF-8! / ;!@InstallEnd@!）：关键字蓝加粗——段落的开关标记
+- 参数键（Title= / RunProgram= ...）：关键字蓝——快速扫出配置了哪些功能
+- 引号字符串值：暗红 #A31515——实际数据
+- %VAR% / {var} 变量引用：数字青绿 #098658——运行期才展开的占位符
+- 其他 ; 开头的注释行：注释绿 #008000 斜体
 """
 from __future__ import annotations
 
@@ -38,11 +38,11 @@ def _fmt(color: str, *, bold: bool = False, italic: bool = False) -> QTextCharFo
 class CfgHighlighter(QSyntaxHighlighter):
     """按 7z SFX 配置行法结构上色：指令 / 键 / 字符串 / 变量 / 注释。"""
 
-    DIRECTIVE = _fmt("#9A6700", bold=True)
-    KEY = _fmt("#0B57D0", bold=True)
+    DIRECTIVE = _fmt("#0000FF", bold=True)
+    KEY = _fmt("#0000FF", bold=True)
     STRING = _fmt("#A31515")
-    VARIABLE = _fmt("#8250DF")
-    COMMENT = _fmt("#6E7781", italic=True)
+    VARIABLE = _fmt("#098658")
+    COMMENT = _fmt("#008000", italic=True)
 
     def highlightBlock(self, text: str) -> None:  # noqa: N802 (Qt 命名)
         stripped = text.lstrip()

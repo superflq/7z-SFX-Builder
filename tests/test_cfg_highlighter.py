@@ -68,35 +68,35 @@ class TestCfgHighlighter:
         return b
 
     # ---------- 段落指令行 ----------
-    def test_header_directive_gold_bold(self):
+    def test_header_directive_blue_bold(self):
         b = self._block(0)
         fmt = _fmt_at(b, 0)
-        assert _color(fmt) == "#9a6700"
+        assert _color(fmt) == "#0000ff"
         assert fmt.fontWeight() >= 700
 
-    def test_footer_directive_gold_bold(self):
+    def test_footer_directive_blue_bold(self):
         b = self._block(5)
         fmt = _fmt_at(b, 0)
-        assert _color(fmt) == "#9a6700"
+        assert _color(fmt) == "#0000ff"
         assert fmt.fontWeight() >= 700
 
     def test_directive_colors_full_line(self):
         """指令行整行同色（含 @!UTF-8! 尾部）。"""
         b = self._block(0)
         for pos in (0, 5, len(SAMPLE.splitlines()[0]) - 1):
-            assert _color(_fmt_at(b, pos)) == "#9a6700"
+            assert _color(_fmt_at(b, pos)) == "#0000ff"
 
     # ---------- 参数键 ----------
     def test_key_blue_bold(self):
         b = self._block(1)  # Title="My Installer"
         fmt = _fmt_at(b, 0)  # 'T' of Title
-        assert _color(fmt) == "#0b57d0"
+        assert _color(fmt) == "#0000ff"
         assert fmt.fontWeight() >= 700
 
     def test_equals_sign_not_colored_as_key(self):
         b = self._block(1)
         # 键只染 'Title'（0..4），等号位于下标 5
-        assert _color(_fmt_at(b, 5)) != "#0b57d0"
+        assert _color(_fmt_at(b, 5)) != "#0000ff"
 
     def test_extra_lines_key_blue(self):
         """7zSFXBuilder_* 附加行键名同样按参数键着色。"""
@@ -104,7 +104,7 @@ class TestCfgHighlighter:
         hl = CfgHighlighter(doc)
         doc.setPlainText("7zSFXBuilder_UseDefMod=7zsd_LZMA2")
         hl.rehighlight()
-        assert _color(_fmt_at(doc.firstBlock(), 0)) == "#0b57d0"
+        assert _color(_fmt_at(doc.firstBlock(), 0)) == "#0000ff"
 
     # ---------- 字符串值 ----------
     def test_quoted_value_dark_red(self):
@@ -130,12 +130,12 @@ class TestCfgHighlighter:
     def test_env_var_percent_purple(self):
         b = self._block(4)  # Delete="%T%"
         idx = b.text().index("%T%")
-        assert _color(_fmt_at(b, idx)) == "#8250df"
+        assert _color(_fmt_at(b, idx)) == "#098658"
 
     def test_brace_placeholder_purple_inside_string(self):
         b = self._block(3)  # SetEnvironment="APPHOME={app}"
         idx = b.text().index("{app}")
-        assert _color(_fmt_at(b, idx)) == "#8250df"
+        assert _color(_fmt_at(b, idx)) == "#098658"
         # 同一行字符串其余部分仍是字符串色
         q = b.text().index('"')
         assert _color(_fmt_at(b, q)) == "#a31515"
@@ -147,7 +147,7 @@ class TestCfgHighlighter:
         doc.setPlainText("; 这是普通注释")
         hl.rehighlight()
         fmt = _fmt_at(doc.firstBlock(), 0)
-        assert _color(fmt) == "#6e7781"
+        assert _color(fmt) == "#008000"
         assert fmt.fontItalic()
 
     def test_plain_line_no_directive_color(self):
@@ -157,9 +157,9 @@ class TestCfgHighlighter:
         doc.setPlainText("7zSFXBuilder_Res_FileVersion=1.2.3")
         hl.rehighlight()
         b = doc.firstBlock()
-        assert _color(_fmt_at(b, 0)) == "#0b57d0"
+        assert _color(_fmt_at(b, 0)) == "#0000ff"
         v = b.text().index("1.2.3")
-        assert _color(_fmt_at(b, v)) != "#9a6700"
+        assert _color(_fmt_at(b, v)) != "#0000ff"
 
     # ---------- 输出页集成 ----------
     def test_output_tab_attaches_highlighter(self):
