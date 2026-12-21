@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.language import TR
+from ui.cfg_highlighter import CfgHighlighter
 from ui.icons import get_icon
 from ui.tabs.base import BaseTab
 
@@ -36,6 +37,8 @@ class TabOutput(BaseTab):
         self.text = QPlainTextEdit()
         self.text.setReadOnly(True)
         self.text.setLineWrapMode(QPlainTextEdit.NoWrap)
+        # 配置脚本语法高亮（只读展示，随 setPlainText 自动重染）
+        self.highlighter = CfgHighlighter(self.text.document())
         root.addWidget(self.text, 1)
 
     def on_copy(self):
