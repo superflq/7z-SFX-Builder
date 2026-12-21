@@ -150,16 +150,8 @@ class MainWindow(QMainWindow):
         act_exit = QAction(get_icon("close", 16), TR("mi_exit"), self)
         act_exit.triggered.connect(self.close)
         m_file.addAction(act_exit)
-        # 设置
+        # 设置（顺序：选项 → 语言 → 预置配置管理 → 预置版本信息）
         m_sets = mb.addMenu(TR("menu_sets"))
-        act_preset2 = QAction(get_icon("preset", 16), TR("mi_preset_mgr"), self)
-        act_preset2.triggered.connect(self.on_preset_manager)
-        m_sets.addAction(act_preset2)
-        act_verpreset2 = QAction(get_icon("shield_check", 16), TR("mi_verpreset"), self)
-        act_verpreset2.triggered.connect(self.on_version_preset)
-        # 快捷键：与工具栏动作并存（工具栏按钮本身不带快捷键，无冲突）
-        act_verpreset2.setShortcut("Ctrl+Shift+V")
-        m_sets.addAction(act_verpreset2)
         act_opts2 = QAction(get_icon("options", 16), TR("mi_options"), self)
         act_opts2.triggered.connect(self.on_options)
         m_sets.addAction(act_opts2)
@@ -173,6 +165,15 @@ class MainWindow(QMainWindow):
         self.act_lang_en.triggered.connect(lambda: self.on_switch_lang("English"))
         m_lang.addAction(self.act_lang_zh)
         m_lang.addAction(self.act_lang_en)
+        act_preset2 = QAction(get_icon("preset", 16), TR("mi_preset_mgr"), self)
+        act_preset2.triggered.connect(self.on_preset_manager)
+        # 快捷键：与工具栏动作并存（工具栏按钮本身不带快捷键，无冲突）
+        act_preset2.setShortcut("Ctrl+Shift+B")
+        m_sets.addAction(act_preset2)
+        act_verpreset2 = QAction(get_icon("shield_check", 16), TR("mi_verpreset"), self)
+        act_verpreset2.triggered.connect(self.on_version_preset)
+        act_verpreset2.setShortcut("Ctrl+Shift+V")
+        m_sets.addAction(act_verpreset2)
         # 帮助（语言自适应：跟随当前界面语言打开对应 CHM 文档）
         m_help = mb.addMenu(TR("menu_help"))
         act_help = QAction(get_icon("info", 16), TR("mi_help"), self)
