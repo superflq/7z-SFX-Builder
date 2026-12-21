@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.language import TR
+from app.paths import display_path, resolve_path
 from ui.icons import get_icon
 from ui.tabs.base import BaseTab
 
@@ -271,29 +272,43 @@ class TabSfxFile(BaseTab):
         browse = buttons_d.get("folder")
         if browse is not None:
             def _browse():
-                cur = edit.text().strip() or os.getcwd()
+                cur = self._resolve(edit.text()) or os.getcwd()
                 if mode == "save":
                     path, _ = QFileDialog.getSaveFileName(self, TR("browse"), cur, filters)
                 else:
                     path, _ = QFileDialog.getOpenFileName(self, TR("browse"), cur, filters)
                 if path:
-                    edit.setText(path)
+                    edit.setText(self._display(path))
             browse.clicked.connect(_browse)
         return edit, buttons_d
+
+    # ------------------------------------------------------------------
+    # 路径展示/还原（显示层简洁化，工程数据始终保存绝对路径）
+    # ------------------------------------------------------------------
+    def _app_dir(self) -> str:
+        return getattr(self.window(), "app_dir", "") or os.getcwd()
+
+    def _display(self, path: str) -> str:
+        """程序资源 → '.\\相对路径'；程序临时目录 → '%TEMP%\\...'；统一反斜杠。"""
+        return display_path(path, self._app_dir())
+
+    def _resolve(self, text: str) -> str:
+        """展示形式还原为可操作绝对路径（'%TEMP%' 展开 / '.\\' 相对程序目录）。"""
+        return resolve_path(text, self._app_dir())
 
     # ------------------------------------------------------------------
     # 行为
     # ------------------------------------------------------------------
     def _open_dir_of(self, path: str):
-        folder = os.path.dirname(path.strip())
+        folder = os.path.dirname(self._resolve(path))
         if os.path.isdir(folder):
             os.startfile(folder)
 
     def _browse_into(self, edit: QLineEdit, filters: str):
         path, _ = QFileDialog.getOpenFileName(self, TR("browse"),
-                                              edit.text().strip(), filters)
+                                              self._resolve(edit.text()), filters)
         if path:
-            edit.setText(path)
+            edit.setText(self._display(path))
 
     def _on_ext_cfg_changed(self, text: str):
         """在底部「当前配置脚本」行填入外部配置文件路径：通知主窗口重置「配置脚本」页签。
@@ -308,15 +323,16 @@ class TabSfxFile(BaseTab):
     def on_replace_cfgscript(self):
         """底部「浏览替换」：选择其他配置文件并重置「配置脚本」。"""
         path, _ = QFileDialog.getOpenFileName(self, TR("btn_replace"),
-                                              self.inp_cfgscript.text(),
+                                              self._resolve(self.inp_cfgscript.text()),
                                               TR("filter_cfg"))
         if path:
-            self.inp_cfgscript.setText(os.path.normpath(path))
-            self.ext_cfg_changed.emit(os.path.normpath(path))
+            real = self._resolve(path)
+            self.inp_cfgscript.setText(self._display(real))
+            self.ext_cfg_changed.emit(real)
 
     def on_run_output(self):
         """运行测试：直接运行输出路径的自解压文件。"""
-        path = self.inp_name.text().strip()
+        path = self._resolve(self.inp_name.text())
         if path and os.path.isfile(path):
             os.startfile(path)
         else:
@@ -330,13 +346,13 @@ class TabSfxFile(BaseTab):
         dlg = ArchiveEditDialog(self, self._project,
                                 getattr(win, "app_dir", os.getcwd()))
         if dlg.exec() == QDialog.Accepted:
-            self.inp_arc.setText(self._project.archive)
+            self.inp_arc.setText(self._display(self._project.archive))
             self.chk_arc.setChecked(True)
             self.changed.emit()
 
     def _update_icon_preview(self, path: str):
         from PySide6.QtGui import QIcon
-        path = path.strip()
+        path = self._resolve(path)
         if path and os.path.isfile(path):
             self.icon_preview.setPixmap(
                 QIcon(path).pixmap(48, 48))
@@ -346,7 +362,7 @@ class TabSfxFile(BaseTab):
     def on_module_info(self):
         """sfx 信息展示：模块 PE 版本资源（版权 / 7-Zip 版本 / 支持方法）。"""
         from ui.dialogs.sfx_info_dialog import SfxInfoDialog
-        module = self.inp_mod.text().strip()
+        module = self._resolve(self.inp_mod.text())
         if not module and self._project.use_default_module:
             module = self._default_module_path()
         if not module or not os.path.isfile(module):
@@ -385,7 +401,7 @@ class TabSfxFile(BaseTab):
             self.inp_mod.blockSignals(True)
             try:
                 self.chk_mod.setChecked(False)
-                self.inp_mod.setText(self._default_module_path())
+                self.inp_mod.setText(self._display(self._default_module_path()))
             finally:
                 self.inp_mod.blockSignals(False)
                 self.chk_mod.blockSignals(False)
@@ -419,7 +435,9 @@ class TabSfxFile(BaseTab):
     def on_edit_version(self):
         from ui.dialogs.version_dialog import VersionInfoDialog
         p = self._project
-        dlg = VersionInfoDialog.get_data(self, p.version_info)
+        # 上下文供对话框把空字段按输出文件名自动补全
+        dlg = VersionInfoDialog.get_data(self, p.version_info,
+                                         {"sfx_name": p.sfx_name})
         if dlg:
             p.version_info = dlg.data
             p.include_version = not dlg.data.is_empty()
@@ -438,13 +456,14 @@ class TabSfxFile(BaseTab):
         self.inp_cfgscript.setText(path)
 
     def collect(self, p) -> None:
-        # 底部「当前配置脚本」行有值即视为使用外部配置文件
-        script = self.inp_cfgscript.text().strip()
+        # 界面显示的是简洁路径（'.\\' 相对 / '%TEMP%' 环境变量），
+        # 采集时统一还原为绝对路径，工程数据/配置脚本始终保存真实路径。
+        script = self._resolve(self.inp_cfgscript.text())
         p.use_ext_cfg = bool(script)
         p.ext_cfg_file = script
-        p.archive = self.inp_arc.text()
+        p.archive = self._resolve(self.inp_arc.text())
         p.archive_checked = self.chk_arc.isChecked()
-        p.sfx_module = self.inp_mod.text()
+        p.sfx_module = self._resolve(self.inp_mod.text())
         p.module_checked = self.chk_mod.isChecked()
         # 选项框选中随包模块后，路径框回填的是展示值（勾选框未勾），
         # 不能把它当成显式路径，否则会把刚选好的模块顶掉。
@@ -457,19 +476,21 @@ class TabSfxFile(BaseTab):
         )
         if p.sfx_module and not informational_default:
             p.use_default_module = False
-        p.sfx_name = self.inp_name.text()
+        p.sfx_name = self._resolve(self.inp_name.text())
         p.name_checked = self.chk_name.isChecked()
-        p.sfx_icon = self.inp_icon.text()
+        p.sfx_icon = self._resolve(self.inp_icon.text())
         p.icon_checked = self.chk_icon.isChecked()
 
     def apply(self, p) -> None:
         self._suppress_ext = True  # 回填触发的 textChanged 不应触发配置重置
         try:
-            self.inp_cfgscript.setText(p.ext_cfg_file if p.use_ext_cfg else "")
-            self.inp_arc.setText(p.archive)
+            self.inp_cfgscript.setText(
+                self._display(p.ext_cfg_file) if p.use_ext_cfg else "")
+            self.inp_arc.setText(self._display(p.archive))
             self.chk_arc.setChecked(p.archive_checked)
-            # 使用随包模块时回填实际路径，方便「打开 / 信息」按钮直接使用；
-            # 勾选框保持未勾选，配置脚本里仍只写 UseDefMod。
+            # 使用随包模块时回填实际路径（'.\\3rdParty\\...' 展示形式），
+            # 方便「打开 / 信息」按钮直接使用；勾选框保持未勾选，
+            # 配置脚本里仍只写 UseDefMod。
             informational = p.use_default_module and (
                 not p.sfx_module
                 or os.path.normcase(p.sfx_module.strip())
@@ -477,14 +498,14 @@ class TabSfxFile(BaseTab):
             )
             if informational:
                 self.chk_mod.setChecked(False)
-                self.inp_mod.setText(p.sfx_module or
-                                     self._default_module_path(p.default_module))
+                self.inp_mod.setText(self._display(
+                    p.sfx_module or self._default_module_path(p.default_module)))
             else:
                 self.chk_mod.setChecked(p.module_checked)
-                self.inp_mod.setText(p.sfx_module)
-            self.inp_name.setText(p.sfx_name)
+                self.inp_mod.setText(self._display(p.sfx_module))
+            self.inp_name.setText(self._display(p.sfx_name))
             self.chk_name.setChecked(p.name_checked)
-            self.inp_icon.setText(p.sfx_icon)
+            self.inp_icon.setText(self._display(p.sfx_icon))
             self.chk_icon.setChecked(p.icon_checked)
         finally:
             self._suppress_ext = False

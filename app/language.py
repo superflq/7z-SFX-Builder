@@ -2,7 +2,7 @@
 
 # 应用版本号单一来源：界面标题、打包 exe 的版本资源（build_exe.py）均由此派生，
 # 升版只改这一处。任何一段不得含数字 4（项目版本号规则）。
-APP_VERSION = "3.5.0.18"
+APP_VERSION = "3.5.0.19"
 
 LANG = {
     "zh": {
@@ -17,10 +17,11 @@ LANG = {
         "mi_help": "帮助(&P)", "mi_site": "主页(&S)",
         "mi_3rd": "3rd Party", "mi_sfxmod": "自解压模块",
         "mi_upx": "UPX", "mi_about": "关于(&B)",
-        "mi_preset_mgr": "预置管理器",
+        "mi_preset_mgr": "预置配置管理", "mi_verpreset": "预置版本信息(&V)",
         # 工具栏
         "tb_open": "打开文件", "tb_save": "保存", "tb_saveas": "另存为", "tb_close": "关闭文件",
-        "tb_preset": "管理预置文件", "tb_makesfx": "生成自解压文件", "tb_opts": "程序选项",
+        "tb_preset": "预置配置管理", "tb_verpreset": "预置版本信息",
+        "tb_makesfx": "生成自解压文件", "tb_opts": "程序选项",
         # 标签页
         "tab_main": "基本设置", "tab_titletext": "标题设置", "tab_dialogs": "对话框",
         "tab_run": "运行", "tab_delete": "删除", "tab_shortcuts": "快捷方式",
@@ -176,10 +177,16 @@ LANG = {
         "msfx_build_do": "正在构建自解压文件",
         "msfx_build_fail": "构建自解压文件时出现错误！",
         "msfx_done": "自解压文件已成功创建于： {}",
-        # 预置管理器
-        "preset_title": "预置管理器",
+        # 预置配置管理（原预置管理器）
+        "preset_title": "预置配置管理",
         "preset_apply": "应用", "preset_add": "添加", "preset_del": "删除", "preset_edit": "编辑",
         "preset_name": "名称",
+        # 预置版本信息
+        "verpreset_title": "预置版本信息",
+        "verpreset_tip": "在此保存常用的版本信息。打开 exe 包或配置文件时自动带入："
+                         "非空字段覆盖「编辑版本信息」中的对应项（预置已配置即默认覆盖），"
+                         "空字段不影响原值。",
+        "opts_verpreset": "预置版本信息...",
         # 消息
         "msg_cfg_modified": "配置文件已被修改，是否保存？",
         "msg_invalid_cfg": "下列文件不是标准的 7z 自解压配置文件： {}",
@@ -276,9 +283,10 @@ LANG = {
         "mi_help": "Hel&p", "mi_site": "Home (&S)",
         "mi_3rd": "3rd Party", "mi_sfxmod": "SFX Modules",
         "mi_upx": "UPX", "mi_about": "&About",
-        "mi_preset_mgr": "Preset Manager",
+        "mi_preset_mgr": "Preset Config Manager", "mi_verpreset": "&Version Preset",
         "tb_open": "Open File", "tb_save": "Save", "tb_saveas": "Save As", "tb_close": "Close File",
-        "tb_preset": "Manage Presets", "tb_makesfx": "Create SFX", "tb_opts": "Program Options",
+        "tb_preset": "Preset Config Manager", "tb_verpreset": "Version Preset",
+        "tb_makesfx": "Create SFX", "tb_opts": "Program Options",
         "tab_main": "General", "tab_titletext": "Title", "tab_dialogs": "Dialogs",
         "tab_run": "Run", "tab_delete": "Delete", "tab_shortcuts": "Shortcuts",
         "tab_env": "Environment", "tab_output": "Config Script", "tab_sfxfile": "Files",
@@ -419,9 +427,15 @@ LANG = {
         "msfx_build_do": "Building SFX file",
         "msfx_build_fail": "Error while building SFX file!",
         "msfx_done": "SFX file created successfully at: {}",
-        "preset_title": "Preset Manager",
+        "preset_title": "Preset Config Manager",
         "preset_apply": "Apply", "preset_add": "Add", "preset_del": "Delete", "preset_edit": "Edit",
         "preset_name": "Name",
+        "verpreset_title": "Version Preset",
+        "verpreset_tip": "Store your usual version info here. When opening an SFX exe "
+                         "or a config file, non-empty fields override the matching "
+                         "fields in Edit Version Info (configured preset wins); "
+                         "empty fields keep original values.",
+        "opts_verpreset": "Version Preset...",
         "msg_cfg_modified": "Config has been modified. Save?",
         "msg_invalid_cfg": "The file is not a valid 7z SFX config: {}",
         "msg_cfg_too_big": "Config file is too large (>128KB). Continue?",

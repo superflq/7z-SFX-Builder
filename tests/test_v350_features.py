@@ -166,10 +166,12 @@ class TestUiBadgesAndDrop(unittest.TestCase):
             self.win.tab_sfx.on_sfx_options()
         self.assertEqual(self.win.project.default_module, "7zsd_LZMA")
         self.assertTrue(self.win.project.use_default_module)
-        # 残留显式路径被替换为实际使用的随包模块路径，但不勾选写入配置
+        # 残留显式路径被替换为实际使用的随包模块路径（'.\\' 展示形式），不勾选写入
         expected_mod = os.path.join(APP_DIR, "3rdParty", "Modules",
                                     "7zsd_LZMA.sfx")
-        self.assertEqual(self.win.tab_sfx.inp_mod.text(), expected_mod)
+        from app.paths import resolve_path
+        self.assertEqual(resolve_path(self.win.tab_sfx.inp_mod.text(), APP_DIR),
+                         expected_mod)
         self.assertFalse(self.win.tab_sfx.chk_mod.isChecked())
         # collect 之后 use_default_module 仍为 True（核心回归点）
         self.win.apply_all()
@@ -181,7 +183,8 @@ class TestUiBadgesAndDrop(unittest.TestCase):
         self.assertNotIn("7zSFXBuilder_SFXModule=", full)
 
     def test_apply_fills_default_module_path_for_display(self):
-        """使用随包模块时，总览页路径框应回填实际模块路径（如全新工程）。"""
+        """使用随包模块时，总览页路径框应回填实际模块路径（'.\\' 展示形式）。"""
+        from app.paths import resolve_path
         p = self.win.project
         p.use_default_module = True
         p.default_module = "7zsd_LZMA2"
@@ -189,7 +192,10 @@ class TestUiBadgesAndDrop(unittest.TestCase):
         self.win.apply_all()
         expected = os.path.join(APP_DIR, "3rdParty", "Modules",
                                 "7zsd_LZMA2.sfx")
-        self.assertEqual(self.win.tab_sfx.inp_mod.text(), expected)
+        text = self.win.tab_sfx.inp_mod.text()
+        self.assertEqual(resolve_path(text, APP_DIR), expected)
+        # 展示形式必须是相对程序目录的简洁路径
+        self.assertTrue(text.startswith("."), text)
         self.assertFalse(self.win.tab_sfx.chk_mod.isChecked())
         self.assertTrue(p.use_default_module)
 
@@ -343,6 +349,156 @@ class TestBuildVersionResource(unittest.TestCase):
         self.assertIn("'LegalCopyright', 'Copyright © 2026 by ICE.Q'", text)
         self.assertIn(f"'FileVersion', '{APP_VERSION}'", text)
         self.assertIn(f"'ProductVersion', '{APP_VERSION}'", text)
+
+
+class TestPathDisplay(unittest.TestCase):
+    """v3.5.0.19 回归：路径展示层简洁化（相对程序目录 / %TEMP% 环境变量 / 分隔符统一）。"""
+
+    def test_display_app_dir_relative(self):
+        from app.paths import display_path, resolve_path
+        app = r"D:\download\7z SFX Builder"
+        p = os.path.join(app, "3rdParty", "Modules", "7zsd_LZMA2.sfx")
+        self.assertEqual(display_path(p, app), r".\3rdParty\Modules\7zsd_LZMA2.sfx")
+        # 还原闭环
+        self.assertEqual(resolve_path(display_path(p, app), app), p)
+
+    def test_display_temp_env_var(self):
+        from app.paths import display_path, resolve_path
+        work = os.path.join(tempfile.gettempdir(), "7zSFXBuilder_0",
+                            "sfx_files", "sfx.7z")
+        shown = display_path(work, ROOT)
+        self.assertTrue(shown.startswith("%TEMP%"), shown)
+        self.assertEqual(resolve_path(shown, ROOT), work)
+        # 普通临时目录（非程序工作目录）不压缩，避免歧义
+        plain = os.path.join(tempfile.gettempdir(), "other_tool", "a.txt")
+        self.assertEqual(display_path(plain, ROOT), plain)
+
+    def test_display_unifies_separators(self):
+        from app.paths import display_path
+        self.assertEqual(display_path("D:/download/test.exe", ROOT),
+                         r"D:\download\test.exe")
+
+    def test_resolve_keeps_plain_absolute(self):
+        from app.paths import resolve_path
+        self.assertEqual(resolve_path(r"C:\a\b.txt", ROOT), r"C:\a\b.txt")
+        self.assertEqual(resolve_path("", ROOT), "")
+        # %TEMP% 变量形式可直接展开
+        shown = resolve_path(r"%TEMP%\x.txt", ROOT)
+        self.assertEqual(shown, os.path.join(tempfile.gettempdir(), "x.txt"))
+
+
+class TestVersionPreset(unittest.TestCase):
+    """v3.5.0.19 回归：预置版本信息持久化、打开文件时按「已配置即覆盖」带入。"""
+
+    def setUp(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        self.app = QApplication.instance() or QApplication([])
+        tmp = tempfile.mkdtemp(prefix="qa_verpreset_")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        ini = os.path.join(tmp, "Settings.ini")
+        shutil.copyfile(os.path.join(ROOT, "tests", "fixtures", "Settings.ini"), ini)
+        from app.settings import Settings
+        from ui.main_window import MainWindow
+        self.win = MainWindow(APP_DIR, Settings(ini))
+        self.addCleanup(self.win.deleteLater)
+        self.settings = self.win.settings
+
+    def test_settings_roundtrip(self):
+        from app.config_builder import VersionInfo
+        vi = VersionInfo(company_name="by ICE.Q", legal_copyright="Copyright © 2026",
+                         file_version="1.2.3.5")
+        self.settings.save_version_preset(vi)
+        back = self.settings.load_version_preset()
+        self.assertEqual(back.company_name, "by ICE.Q")
+        self.assertEqual(back.legal_copyright, "Copyright © 2026")
+        self.assertEqual(back.file_version, "1.2.3.5")
+        self.assertEqual(back.product_name, "")   # 未配置字段为空
+
+    def test_open_config_applies_preset_override(self):
+        """打开配置文件：非空预置字段覆盖文件里的值，空字段保留原值。"""
+        from app.config_builder import VersionInfo
+        self.settings.save_version_preset(VersionInfo(
+            company_name="PRESET-公司", legal_copyright="PRESET-版权"))
+        cfg = os.path.join(tempfile.mkdtemp(prefix="qa_vp_cfg_"), "in.cfg")
+        self.addCleanup(shutil.rmtree, os.path.dirname(cfg), ignore_errors=True)
+        with open(cfg, "w", encoding="utf-8-sig", newline="\r\n") as f:
+            f.write(";!@Install@!UTF-8!\n"
+                    "Title=\"工程里的标题\"\n"
+                    "7zSFXBuilder_Res_CompanyName=文件里的公司\n"
+                    "7zSFXBuilder_Res_ProductName=文件里的产品\n"
+                    "7zSFXBuilder_Res_FileVersion=9.9.9.9\n"
+                    ";!@InstallEnd@!\n")
+        self.win.open_file(cfg)
+        vi = self.win.project.version_info
+        self.assertEqual(vi.company_name, "PRESET-公司")   # 预置覆盖
+        self.assertEqual(vi.legal_copyright, "PRESET-版权")
+        self.assertEqual(vi.product_name, "文件里的产品")    # 预置为空 → 保留
+        self.assertEqual(vi.file_version, "9.9.9.9")
+        self.assertTrue(self.win.project.include_version)
+
+    def test_open_config_without_preset_keeps_values(self):
+        from app.config_builder import VersionInfo
+        self.settings.save_version_preset(VersionInfo())   # 全空预置
+        cfg = os.path.join(tempfile.mkdtemp(prefix="qa_vp_cfg2_"), "in.cfg")
+        self.addCleanup(shutil.rmtree, os.path.dirname(cfg), ignore_errors=True)
+        with open(cfg, "w", encoding="utf-8-sig", newline="\r\n") as f:
+            f.write(";!@Install@!UTF-8!\n"
+                    "7zSFXBuilder_Res_CompanyName=文件里的公司\n"
+                    ";!@InstallEnd@!\n")
+        self.win.open_file(cfg)
+        self.assertEqual(self.win.project.version_info.company_name, "文件里的公司")
+
+    def test_preset_dialog_persists(self):
+        from ui.dialogs.version_preset_dialog import VersionPresetDialog
+        dlg = VersionPresetDialog(self.win, self.settings)
+        dlg.edits["company_name"].setText("by ICE.Q")
+        dlg.edits["legal_copyright"].setText("Copyright © 2026 by ICE.Q")
+        dlg.accept()
+        back = self.settings.load_version_preset()
+        self.assertEqual(back.company_name, "by ICE.Q")
+        self.assertEqual(back.legal_copyright, "Copyright © 2026 by ICE.Q")
+
+    def test_toolbar_and_options_entry_exist(self):
+        from app.language import TR
+        self.assertEqual(self.win.act_verpreset.text(), TR("tb_verpreset"))
+        self.assertIn(self.win.act_verpreset, self.win.actions_toolbar)
+        # 设置菜单含「预置版本信息」项
+        from app.language import TR as _TR
+        texts = [a.text() for m in self.win.menuBar().actions()
+                 for a in m.menu().actions()]
+        self.assertIn(_TR("mi_verpreset"), texts)
+
+    def test_options_dialog_prefills_bundled_7z(self):
+        from ui.dialogs.options_dialog import OptionsDialog
+        dlg = OptionsDialog(None, self.settings, {"7z_path": ""})
+        self.assertEqual(dlg.inp_7z.text(),
+                         os.path.join(APP_DIR, "3rdParty", "7z.exe"))
+        # 已配置的自定义路径不被覆盖
+        dlg2 = OptionsDialog(None, self.settings, {"7z_path": r"D:\x\7z.exe"})
+        self.assertEqual(dlg2.inp_7z.text(), r"D:\x\7z.exe")
+
+
+class TestVersionAutofill(unittest.TestCase):
+    """v3.5.0.19 回归：编辑版本信息按输出文件名自动补全空字段。"""
+
+    def test_autofill_from_sfx_name(self):
+        from app.config_builder import VersionInfo
+        from ui.dialogs.version_dialog import VersionInfoDialog
+        dlg = VersionInfoDialog(None, VersionInfo(file_version="1.0.0.1"),
+                                {"sfx_name": "D:/download/test.exe"})
+        self.assertEqual(dlg.edits["file_description"].text(), "test")
+        self.assertEqual(dlg.edits["product_name"].text(), "test")
+        self.assertEqual(dlg.edits["internal_name"].text(), "test")
+        self.assertEqual(dlg.edits["original_file_name"].text(), "test.exe")
+        self.assertEqual(dlg.edits["file_version"].text(), "1.0.0.1")   # 已有不覆盖
+        self.assertEqual(dlg.edits["company_name"].text(), "")          # 无来源不填
+
+    def test_autofill_no_context(self):
+        from app.config_builder import VersionInfo
+        from ui.dialogs.version_dialog import VersionInfoDialog
+        dlg = VersionInfoDialog(None, VersionInfo())
+        self.assertEqual(dlg.edits["file_description"].text(), "")
 
 
 if __name__ == "__main__":

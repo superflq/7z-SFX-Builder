@@ -352,10 +352,11 @@ class TestMainWindowMenusAndToolbar:
         mapping = [
             ("act_open", "on_open"), ("act_save", "on_save"),
             ("act_saveas", "on_save_as"), ("act_close", "on_close_file"),
-            ("act_preset", "on_preset_manager"), ("act_makesfx", "start_build"),
-            ("act_opts", "on_options"),
+            ("act_preset", "on_preset_manager"),
+            ("act_verpreset", "on_version_preset"),
+            ("act_makesfx", "start_build"), ("act_opts", "on_options"),
         ]
-        assert len(window.actions_toolbar) == 7
+        assert len(window.actions_toolbar) == 8
         for attr, slot in mapping:
             hits = []
             monkeypatch.setattr(window, slot, lambda *a, _s=slot: hits.append(_s))
@@ -460,7 +461,7 @@ class TestMainWindowMenusAndToolbar:
         assert seen == [slot]
 
     def test_toolbar_shortcuts_and_widgets(self, window):
-        assert len(window.actions_toolbar) == 7
+        assert len(window.actions_toolbar) == 8
         assert window.toolbar.isMovable() is False
         assert window.act_open.shortcut() == QKeySequence("Ctrl+O")
         assert window.act_save.shortcut() == QKeySequence("Ctrl+S")
@@ -486,21 +487,24 @@ class TestMainWindowMenusAndToolbar:
 
 class TestMainWindowFileActions:
     def test_open_file_7z_and_001(self, window, monkeypatch):
+        from app.paths import resolve_path
         boxes = Boxes(monkeypatch)
         for ext in (".7z", ".001"):
             path = os.path.join(APP_DIR, "dummy" + ext)
             window.dirty = False
             window.open_file(path)
-            assert window.tab_sfx.inp_arc.text() == path
+            # 程序目录下的文件以 '.\\' 相对形式展示，还原后与原路径一致
+            assert resolve_path(window.tab_sfx.inp_arc.text(), APP_DIR) == path
             assert window.tab_sfx.chk_arc.isChecked() is True
             assert window.tabwidget.currentWidget() is window.tab_sfx
             assert path in window.status_label.text()
 
     def test_open_file_sfx(self, window, monkeypatch):
+        from app.paths import resolve_path
         boxes = Boxes(monkeypatch)
         path = os.path.join(APP_DIR, "mod.sfx")
         window.open_file(path)
-        assert window.tab_sfx.inp_mod.text() == path
+        assert resolve_path(window.tab_sfx.inp_mod.text(), APP_DIR) == path
         assert window.tab_sfx.chk_mod.isChecked() is True
         assert window.tabwidget.currentWidget() is window.tab_sfx
 
@@ -804,7 +808,7 @@ class TestMainWindowDragDropAndBuild:
         window.tab_sfx.inp_arc.setText("a.7z")
         window.tab_sfx.inp_name.setText("out.exe")
         window.start_build()
-        assert seen == [[False] * 7]
+        assert seen == [[False] * 8]
         assert all(a.isEnabled() for a in window.actions_toolbar)
         assert "out.exe" in window.status_label.text()
 
@@ -1438,7 +1442,9 @@ class TestTabOutputAndSfxFile:
         tabs = tab.findChildren(QToolButton)
         tabs[10].click()
         if ico:
-            assert tab.inp_icon.text() == ico
+            # 图标在程序目录下时以 '.\\' 相对形式展示，还原后与原路径一致
+            from app.paths import resolve_path
+            assert resolve_path(tab.inp_icon.text(), APP_DIR) == ico
             assert tab.icon_preview.pixmap() is not None
         tab.inp_icon.setText("C:\\__no_such_icon__.ico")
         assert tab.icon_preview.pixmap() is None or tab.icon_preview.pixmap().isNull()

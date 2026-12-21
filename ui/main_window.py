@@ -16,7 +16,8 @@ from PySide6.QtWidgets import (
 from app.config_builder import SFXProject, build_config
 from app.config_loader import detect_cfg_valid, parse_config
 from app.language import TR
-from app.settings import Settings
+from app.paths import display_path, resolve_path
+from app.settings import Settings, VERSION_PRESET_FIELDS
 from ui.dialogs import (
     AboutDialog, OptionsDialog, PresetManagerDialog,
 )
@@ -115,10 +116,11 @@ class MainWindow(QMainWindow):
         self.act_saveas = act("saveas", "tb_saveas", self.on_save_as)
         self.act_close = act("close", "tb_close", self.on_close_file)
         self.act_preset = act("preset", "tb_preset", self.on_preset_manager)
+        self.act_verpreset = act("shield_check", "tb_verpreset", self.on_version_preset)
         self.act_makesfx = act("sfx", "tb_makesfx", self.start_build, "Ctrl+B")
         self.act_opts = act("options", "tb_opts", self.on_options)
         self.actions_toolbar = [self.act_open, self.act_save, self.act_saveas,
-                                self.act_close, self.act_preset,
+                                self.act_close, self.act_preset, self.act_verpreset,
                                 self.act_makesfx, self.act_opts]
 
     def _build_menus(self):
@@ -150,6 +152,9 @@ class MainWindow(QMainWindow):
         act_preset2 = QAction(get_icon("preset", 16), TR("mi_preset_mgr"), self)
         act_preset2.triggered.connect(self.on_preset_manager)
         m_sets.addAction(act_preset2)
+        act_verpreset2 = QAction(get_icon("shield_check", 16), TR("mi_verpreset"), self)
+        act_verpreset2.triggered.connect(self.on_version_preset)
+        m_sets.addAction(act_verpreset2)
         act_opts2 = QAction(get_icon("options", 16), TR("mi_options"), self)
         act_opts2.triggered.connect(self.on_options)
         m_sets.addAction(act_opts2)
@@ -403,18 +408,33 @@ class MainWindow(QMainWindow):
         # 对齐原版 _FileLoad：仅填充对应字段，不改当前工程文件（cur_file），
         # 避免 Ctrl+S 把配置文本写进二进制文件造成损坏。
         if lower.endswith((".7z", ".001")):
-            self.tab_sfx.inp_arc.setText(path)
+            self.tab_sfx.inp_arc.setText(self._display_path(path))
             self.tab_sfx.chk_arc.setChecked(True)
             self.tabwidget.setCurrentWidget(self.tab_sfx)
             self._set_status(TR("msfx_arc_set", path))
             return
         if lower.endswith(".sfx"):
-            self.tab_sfx.inp_mod.setText(path)
+            self.tab_sfx.inp_mod.setText(self._display_path(path))
             self.tab_sfx.chk_mod.setChecked(True)
             self.tabwidget.setCurrentWidget(self.tab_sfx)
             self._set_status(TR("msfx_mod_set", path))
             return
         self._open_config(path)
+
+    def _apply_version_preset(self):
+        """预置版本信息覆盖：非空预置字段写入工程（预置已配置即默认覆盖）。
+
+        在打开 exe 包 / 配置文件解析完成后调用；空预置字段不影响从文件
+        读到的原值。任一字段被覆盖即置 include_version，确保写入配置脚本。
+        """
+        preset = self.settings.load_version_preset()
+        overrides = {name: getattr(preset, name)
+                     for name in VERSION_PRESET_FIELDS if getattr(preset, name)}
+        if not overrides:
+            return
+        for name, value in overrides.items():
+            setattr(self.project.version_info, name, value)
+        self.project.include_version = True
 
     def _open_config(self, path: str):
         if not self._confirm_if_dirty():
@@ -461,10 +481,11 @@ class MainWindow(QMainWindow):
                     # 与 tab_sfx.collect 的语义一致：配置脚本行有值即使用外部配置
                     p.use_ext_cfg = True
                     p.ext_cfg_file = parts["config"]
-                    self.tab_sfx.set_config_source(parts["config"])
+                    self.tab_sfx.set_config_source(self._display_path(parts["config"]))
                 finally:
                     self._loading = False
         self.cur_file = path
+        self._apply_version_preset()
         self.apply_all()
         self._push_mru(path)
         self._set_status(path)
@@ -491,6 +512,7 @@ class MainWindow(QMainWindow):
         self.project.use_ext_cfg = True
         self.project.ext_cfg_file = path
         self.cur_file = path
+        self._apply_version_preset()
         self.apply_all()
         self._push_mru(path)
         self._set_status(path)
@@ -696,6 +718,15 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     # 菜单动作（T16）
     # ------------------------------------------------------------------
+    def _display_path(self, path: str) -> str:
+        """路径展示形式：程序资源相对化 / 临时目录环境变量化 / 分隔符统一。"""
+        return display_path(path, self.app_dir)
+
+    def on_version_preset(self):
+        """预置版本信息：编辑随包默认版本信息（Settings.ini [VersionPreset]）。"""
+        from ui.dialogs.version_preset_dialog import VersionPresetDialog
+        VersionPresetDialog.edit(self, self.settings)
+
     def on_preset_manager(self):
         dlg = PresetManagerDialog(self, self.settings, self.project)
         dlg.exec()
@@ -710,6 +741,12 @@ class MainWindow(QMainWindow):
             merged = {**opts, **dlg.options}
             pos = self.geometry()
             merged["x"], merged["y"] = pos.x(), pos.y()
+            # 7z 路径等于随包路径时归一化为空串：不把绝对路径写死进 ini，
+            # 程序挪目录后仍自动跟随 3rdParty/7z.exe。
+            bundled = os.path.join(self.app_dir, "3rdParty", "7z.exe")
+            if merged.get("7z_path") and \
+                    os.path.normcase(merged["7z_path"]) == os.path.normcase(bundled):
+                merged["7z_path"] = ""
             self.settings.save_main(merged)
             # 语言切换不热生效；但菜单勾选状态应与刚保存的值保持一致
             new_lang = merged.get("lang", "Chinese")

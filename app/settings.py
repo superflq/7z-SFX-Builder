@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import configparser
+import dataclasses
 import os
 import sys
 
@@ -10,6 +11,9 @@ from .config_builder import SFXProject, VersionInfo
 PRESET_FIELDS = ["Name", "Title", "ExtractPathTitle", "ExtractTitle", "ExtractCancelText",
                  "BeginPrompt", "ExtractPathText", "ExtractDialogText", "CancelPrompt",
                  "FinishMessage"]
+
+# 预置版本信息的字段（与 VersionInfo 数据类保持同构，存于 [VersionPreset] 节）
+VERSION_PRESET_FIELDS = [f.name for f in dataclasses.fields(VersionInfo)]
 
 
 class Settings:
@@ -161,6 +165,20 @@ class Settings:
             self.cp.add_section(sec)
             for k in PRESET_FIELDS:
                 self.cp.set(sec, k, d.get(k, ""))
+        self.save()
+
+    # ---------- 预置版本信息（Py 版扩展，存于 [VersionPreset] 节） ----------
+    def load_version_preset(self) -> VersionInfo:
+        """读取预置版本信息；未配置的字段为空串。"""
+        vi = VersionInfo()
+        for name in VERSION_PRESET_FIELDS:
+            setattr(vi, name, self.get("VersionPreset", name, ""))
+        return vi
+
+    def save_version_preset(self, vi: VersionInfo) -> None:
+        """保存预置版本信息（空字段同样写出，表示"该项不预置"）。"""
+        for name in VERSION_PRESET_FIELDS:
+            self.set("VersionPreset", name, getattr(vi, name))
         self.save()
 
     # ---------- GUIFlags 档案 ----------

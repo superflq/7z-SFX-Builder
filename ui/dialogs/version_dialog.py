@@ -1,9 +1,13 @@
 """版本信息编辑器（12 字段）。
 
-约定：VersionInfoDialog.get_data(parent, vi) -> 对话框实例或 None；
-Accepted 时读取 dlg.data。
+约定：VersionInfoDialog.get_data(parent, vi, context=None) -> 对话框实例或 None；
+Accepted 时读取 dlg.data。context 支持按文件信息自动补全空字段：
+{"sfx_name": "D:/out/test.exe"} → 文件说明/产品名/内部名补全为 "test"、
+原始文件名补全为 "test.exe"（仅填空字段，不覆盖已有值）。
 """
 from __future__ import annotations
+
+import os
 
 from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QFormLayout, QLineEdit, QVBoxLayout,
@@ -24,7 +28,8 @@ VER_FIELDS = [
 
 
 class VersionInfoDialog(QDialog):
-    def __init__(self, parent=None, vi: VersionInfo | None = None):
+    def __init__(self, parent=None, vi: VersionInfo | None = None,
+                 context: dict | None = None):
         super().__init__(parent)
         vi = vi or VersionInfo()
         self.setWindowTitle(TR("ver_title"))
@@ -42,13 +47,32 @@ class VersionInfoDialog(QDialog):
         box.rejected.connect(self.reject)
         lay.addWidget(box)
         self.data: VersionInfo | None = None
+        if context:
+            self._autofill(context)
+
+    def _autofill(self, ctx: dict):
+        """按输出文件名自动补全空字段（已有值不覆盖）。"""
+        sfx = (ctx.get("sfx_name") or "").strip()
+        if not sfx:
+            return
+        base = os.path.basename(sfx.replace("/", os.sep))
+        stem = os.path.splitext(base)[0]
+        suggestions = {
+            "file_description": stem,
+            "product_name": stem,
+            "internal_name": stem,
+            "original_file_name": base,
+        }
+        for attr, val in suggestions.items():
+            if val and not self.edits[attr].text().strip():
+                self.edits[attr].setText(val)
 
     def accept(self):
         self.data = VersionInfo(**{attr: e.text() for attr, e in self.edits.items()})
         super().accept()
 
     @staticmethod
-    def get_data(parent, vi: VersionInfo | None):
-        dlg = VersionInfoDialog(parent, vi)
+    def get_data(parent, vi: VersionInfo | None, context: dict | None = None):
+        dlg = VersionInfoDialog(parent, vi, context)
         dlg.exec()
         return dlg if dlg.result() == QDialog.Accepted else None
