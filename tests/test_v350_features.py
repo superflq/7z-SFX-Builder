@@ -158,6 +158,7 @@ class TestUiBadgesAndDrop(unittest.TestCase):
                 "use_upx": False, "upx_commands": "--best",
                 "use_default_mod": True, "default_module": "7zsd_LZMA",
                 "7z_path": os.path.join(APP_DIR, "3rdParty", "7z.exe"),
+                "upx_path": os.path.join(APP_DIR, "3rdParty", "UPX", "upx.exe"),
                 "level": "Ultra", "method": "LZMA2",
                 "dict": "64 MB", "block": "Solid",
             }
@@ -217,6 +218,7 @@ class TestUiBadgesAndDrop(unittest.TestCase):
                 "use_upx": False, "upx_commands": "--best",
                 "use_default_mod": True, "default_module": "7zsd_LZMA2",
                 "7z_path": fake_7z,
+                "upx_path": os.path.join(APP_DIR, "3rdParty", "UPX", "upx.exe"),
                 "level": "Ultra", "method": "LZMA2",
                 "dict": "64 MB", "block": "Solid",
             }
@@ -470,13 +472,15 @@ class TestVersionPreset(unittest.TestCase):
         self.assertIn(_TR("mi_verpreset"), texts)
 
     def test_options_dialog_prefills_bundled_7z(self):
+        from app.paths import resolve_path
         from ui.dialogs.options_dialog import OptionsDialog
         dlg = OptionsDialog(None, self.settings, {"7z_path": ""})
-        self.assertEqual(dlg.inp_7z.text(),
+        # 显示为相对主程序目录的简洁形式，还原后等于随包路径
+        self.assertEqual(resolve_path(dlg.inp_7z.text(), APP_DIR),
                          os.path.join(APP_DIR, "3rdParty", "7z.exe"))
-        # 已配置的自定义路径不被覆盖
+        # 已配置的自定义路径不被覆盖（非 app_dir 下的绝对路径原样展示）
         dlg2 = OptionsDialog(None, self.settings, {"7z_path": r"D:\x\7z.exe"})
-        self.assertEqual(dlg2.inp_7z.text(), r"D:\x\7z.exe")
+        self.assertEqual(resolve_path(dlg2.inp_7z.text(), APP_DIR), r"D:\x\7z.exe")
 
 
 class TestVersionAutofill(unittest.TestCase):

@@ -171,8 +171,12 @@ class SFXBuilder:
 
             if p.use_upx:
                 self.report("upx", 0)
-                if os.path.isfile(self.upx_exe):
-                    r = subprocess.run([self.upx_exe] + p.upx_commands.split() + [sfx_module],
+                # 自定义 upx 路径优先；留空/文件不存在时回退随包路径
+                upx_exe = getattr(p, "custom_upx_path", "")
+                if not (upx_exe and os.path.isfile(upx_exe)):
+                    upx_exe = self.upx_exe
+                if os.path.isfile(upx_exe):
+                    r = subprocess.run([upx_exe] + p.upx_commands.split() + [sfx_module],
                                        capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
                     if r.returncode != 0:
                         self.report("upx_fail", 2)

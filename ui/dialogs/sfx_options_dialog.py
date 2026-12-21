@@ -1,13 +1,14 @@
 """自解压文件选项对话框（对应原版截图 5/6/7/8）。
 
-三个分组：
-1. 用 UPX 压缩自解压模块：调用 3rdParty\\UPX\\upx.exe，参数下拉可选；
-   打开时自动检测随包 UPX 版本，提示 --all-methods / --ultra-brute 等
-   参数是否受支持（--all-methods 需 UPX >= 4.0）。
-2. 使用下列自解压模块：扫描 3rdParty\\Modules\\*.sfx 供选择，
+三个分组（按「解压模块 → 7-Zip → UPX」顺序排列）：
+1. 使用下列自解压模块：扫描 3rdParty\\Modules\\*.sfx 供选择，
    选中结果保存到配置.ini（DefaultSFXMod）；信息按钮查看模块详情。
-3. 7-Zip：路径默认 3rdParty\\7z.exe，可修改；「7-Zip 配置」对话框
-   按最新 26.06 版本提供压缩等级 / 算法 / 字典 / 固实块下拉选项。
+2. 7-Zip：路径默认 3rdParty\\7z.exe（界面按相对主程序目录简洁展示），
+   可修改；下方同时展示 UPX 路径（默认 3rdParty\\UPX\\upx.exe，可浏览修改）；
+   「7-Zip 配置」对话框按最新 26.06 版本提供压缩等级 / 算法 / 字典 / 固实块。
+3. 用 UPX 压缩自解压模块：参数下拉可选；按当前选定的 UPX 路径自动检测
+   版本，提示 --all-methods / --ultra-brute 等参数是否受支持
+   （--all-methods 需 UPX >= 4.0）。
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.language import TR
+from app.paths import display_path, resolve_path
 from ui.icons import get_icon
 
 LEVELS = ["Store", "Fastest", "Fast", "Normal", "Maximum", "Ultra"]
@@ -118,29 +120,7 @@ class SfxFileOptionsDialog(QDialog):
         self.setMinimumWidth(480)
         lay = QVBoxLayout(self)
 
-        # ---- UPX ----
-        grp_upx = QGroupBox(TR("sfxopt_upx_group"))
-        upx_lay = QVBoxLayout(grp_upx)
-        self.chk_upx = QCheckBox(TR("sfxopt_use_upx"))
-        self.chk_upx.setChecked(project.use_upx)
-        upx_lay.addWidget(self.chk_upx)
-        self.cmb_upx = QComboBox()
-        self.cmb_upx.setEditable(True)
-        self.cmb_upx.addItems(UPX_PRESETS)
-        self.cmb_upx.setCurrentText(
-            project.upx_commands if project.upx_commands in UPX_PRESETS
-            or project.upx_commands else UPX_PRESETS[0])
-        upx_lay.addWidget(self.cmb_upx)
-        self.lbl_upx_note = QLabel()
-        self.lbl_upx_note.setWordWrap(True)
-        self.lbl_upx_note.setStyleSheet("color: #6b7280; font-size: 12px;")
-        self._upx_ver = _upx_version(os.path.join(app_dir, "3rdParty", "UPX", "upx.exe"))
-        self._update_upx_note()
-        self.cmb_upx.currentTextChanged.connect(lambda _t: self._update_upx_note())
-        upx_lay.addWidget(self.lbl_upx_note)
-        lay.addWidget(grp_upx)
-
-        # ---- 自解压模块 ----
+        # ---- 自解压模块（第 1 组）----
         grp_mod = QGroupBox(TR("sfxopt_mod_group"))
         mod_lay = QVBoxLayout(grp_mod)
         self.chk_default_mod = QCheckBox(TR("sfxopt_use_default_mod"))
@@ -178,12 +158,13 @@ class SfxFileOptionsDialog(QDialog):
         mod_lay.addWidget(note)
         lay.addWidget(grp_mod)
 
-        # ---- 7-Zip ----
+        # ---- 7-Zip（第 2 组，含 UPX 路径行）----
         grp_7z = QGroupBox("7-Zip")
         z7_lay = QVBoxLayout(grp_7z)
         p_row = QHBoxLayout()
         p_row.addWidget(QLabel(TR("sfxopt_7z_path")))
-        self.inp_7z = QLineEdit(os.path.join(app_dir, "3rdParty", "7z.exe"))
+        self.inp_7z = QLineEdit(display_path(
+            os.path.join(app_dir, "3rdParty", "7z.exe"), app_dir))
         p_row.addWidget(self.inp_7z, 1)
         btn_browse = QPushButton()
         btn_browse.setObjectName("iconBtn")
@@ -192,6 +173,20 @@ class SfxFileOptionsDialog(QDialog):
         btn_browse.clicked.connect(self._browse_7z)
         p_row.addWidget(btn_browse)
         z7_lay.addLayout(p_row)
+        # UPX 路径（显示在 7-Zip 路径下方，随包默认 3rdParty/UPX/upx.exe）
+        upx_row = QHBoxLayout()
+        upx_row.addWidget(QLabel(TR("sfxopt_upx_path")))
+        self.inp_upx_path = QLineEdit(display_path(
+            os.path.join(app_dir, "3rdParty", "UPX", "upx.exe"), app_dir))
+        upx_row.addWidget(self.inp_upx_path, 1)
+        btn_browse_upx = QPushButton()
+        btn_browse_upx.setObjectName("iconBtn")
+        btn_browse_upx.setIcon(get_icon("folder", 16))
+        btn_browse_upx.setToolTip(TR("browse"))
+        btn_browse_upx.clicked.connect(self._browse_upx)
+        upx_row.addWidget(btn_browse_upx)
+        z7_lay.addLayout(upx_row)
+        self.inp_upx_path.editingFinished.connect(self._redetect_upx)
         cfg_row = QHBoxLayout()
         btn_cfg = QPushButton(TR("sfxopt_7z_cfg"))
         btn_cfg.setIcon(get_icon("compress", 16))
@@ -206,12 +201,46 @@ class SfxFileOptionsDialog(QDialog):
         z7_lay.addWidget(self.lbl_7z_cfg)
         lay.addWidget(grp_7z)
 
+        # ---- UPX（第 3 组：压缩开关 + 参数）----
+        grp_upx = QGroupBox(TR("sfxopt_upx_group"))
+        upx_lay = QVBoxLayout(grp_upx)
+        self.chk_upx = QCheckBox(TR("sfxopt_use_upx"))
+        self.chk_upx.setChecked(project.use_upx)
+        upx_lay.addWidget(self.chk_upx)
+        self.cmb_upx = QComboBox()
+        self.cmb_upx.setEditable(True)
+        self.cmb_upx.addItems(UPX_PRESETS)
+        self.cmb_upx.setCurrentText(
+            project.upx_commands if project.upx_commands in UPX_PRESETS
+            or project.upx_commands else UPX_PRESETS[0])
+        upx_lay.addWidget(self.cmb_upx)
+        self.lbl_upx_note = QLabel()
+        self.lbl_upx_note.setWordWrap(True)
+        self.lbl_upx_note.setStyleSheet("color: #6b7280; font-size: 12px;")
+        self._upx_ver = _upx_version(self._current_upx_exe())
+        self._update_upx_note()
+        self.cmb_upx.currentTextChanged.connect(lambda _t: self._update_upx_note())
+        upx_lay.addWidget(self.lbl_upx_note)
+        lay.addWidget(grp_upx)
+
         box = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         box.accepted.connect(self.accept)
         box.rejected.connect(self.reject)
         lay.addWidget(box)
 
     # ---- UPX ----
+    def _current_upx_exe(self) -> str:
+        """当前生效的 upx.exe：自定义路径存在则用之，否则回退随包路径。"""
+        custom = resolve_path(self.inp_upx_path.text(), self.app_dir)
+        if custom and os.path.isfile(custom):
+            return custom
+        return os.path.join(self.app_dir, "3rdParty", "UPX", "upx.exe")
+
+    def _redetect_upx(self):
+        """UPX 路径变更后重新检测版本并刷新提示。"""
+        self._upx_ver = _upx_version(self._current_upx_exe())
+        self._update_upx_note()
+
     def _update_upx_note(self):
         ver = self._upx_ver
         cmds = self.cmb_upx.currentText()
@@ -248,6 +277,14 @@ class SfxFileOptionsDialog(QDialog):
         if path:
             self.inp_7z.setText(path)
 
+    def _browse_upx(self):
+        path, _ = QFileDialog.getOpenFileName(self, TR("browse"),
+                                              self.inp_upx_path.text(),
+                                              TR("filter_exe"))
+        if path:
+            self.inp_upx_path.setText(path)
+            self._redetect_upx()
+
     def _on_zip_config(self):
         dlg = ZipConfigDialog(self, self.sz_opts["level"], self.sz_opts["method"],
                               self.sz_opts["dict"], self.sz_opts["block"])
@@ -265,7 +302,8 @@ class SfxFileOptionsDialog(QDialog):
             "upx_commands": self.cmb_upx.currentText().strip(),
             "use_default_mod": self.chk_default_mod.isChecked(),
             "default_module": self.cmb_mod.currentText().strip(),
-            "7z_path": self.inp_7z.text().strip(),
+            "7z_path": resolve_path(self.inp_7z.text(), self.app_dir),
+            "upx_path": resolve_path(self.inp_upx_path.text(), self.app_dir),
             **self.sz_opts,
         }
         super().accept()

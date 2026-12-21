@@ -185,6 +185,8 @@ class SFXProject:
     sz_block: str = "Solid"
     # 自定义 7z.exe 路径（选项对话框可改）；空 = 使用随包 3rdParty/7z.exe
     custom_7z_path: str = ""
+    # 自定义 upx.exe 路径（自解压文件选项/程序选项可改）；空 = 随包 3rdParty/UPX/upx.exe
+    custom_upx_path: str = ""
 
 
 def _esc(s: str) -> str:

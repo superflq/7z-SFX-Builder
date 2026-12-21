@@ -70,6 +70,9 @@ class MainWindow(QMainWindow):
         self.project.default_module = opts["default_module"]
         self.project.use_upx = opts["use_upx"]
         self.project.upx_commands = opts["upx_commands"]
+        # 自定义 7z/UPX 路径随程序选项持久化，启动时写入工程供构建引擎使用
+        self.project.custom_7z_path = opts.get("7z_path", "")
+        self.project.custom_upx_path = opts.get("upx_path", "")
         self.project.sz_level = opts["sz_level"]
         self.project.sz_method = opts["sz_method"]
         self.project.sz_dict = opts["sz_dict"]
@@ -154,6 +157,8 @@ class MainWindow(QMainWindow):
         m_sets.addAction(act_preset2)
         act_verpreset2 = QAction(get_icon("shield_check", 16), TR("mi_verpreset"), self)
         act_verpreset2.triggered.connect(self.on_version_preset)
+        # 快捷键：与工具栏动作并存（工具栏按钮本身不带快捷键，无冲突）
+        act_verpreset2.setShortcut("Ctrl+Shift+V")
         m_sets.addAction(act_verpreset2)
         act_opts2 = QAction(get_icon("options", 16), TR("mi_options"), self)
         act_opts2.triggered.connect(self.on_options)
@@ -747,6 +752,11 @@ class MainWindow(QMainWindow):
             if merged.get("7z_path") and \
                     os.path.normcase(merged["7z_path"]) == os.path.normcase(bundled):
                 merged["7z_path"] = ""
+            # UPX 路径同语义：等于随包路径时归一化为空串
+            bundled_upx = os.path.join(self.app_dir, "3rdParty", "UPX", "upx.exe")
+            if merged.get("upx_path") and \
+                    os.path.normcase(merged["upx_path"]) == os.path.normcase(bundled_upx):
+                merged["upx_path"] = ""
             self.settings.save_main(merged)
             # 语言切换不热生效；但菜单勾选状态应与刚保存的值保持一致
             new_lang = merged.get("lang", "Chinese")

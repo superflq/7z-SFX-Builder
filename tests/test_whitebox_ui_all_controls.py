@@ -902,7 +902,7 @@ class TestMainWindowDragDropAndBuild:
                 "ignore_empty_vers": False, "auto_sfx_path": True,
                 "overwrite_sfx": False, "use_upx": True,
                 "upx_commands": "--brute", "7z_path": "C:/7z.exe",
-                "lang": "English",
+                "upx_path": "C:/upx.exe", "lang": "English",
             }
         monkeypatch.setattr("ui.main_window.OptionsDialog", lambda *a, **k: D())
         window.on_options()
@@ -1492,6 +1492,7 @@ class TestTabOutputAndSfxFile:
             "use_upx": True, "upx_commands": "--brute", "use_default_mod": True,
             "default_module": "7zsd_LZMA2", "level": "Maximum", "method": "PPMd",
             "dict": "128 MB", "block": "Non-solid", "7z_path": "C:\\7z.exe",
+            "upx_path": "C:\\upx.exe",
         }
         fake = FakeDialog(options=opts)
         monkeypatch.setattr("ui.dialogs.sfx_options_dialog.SfxFileOptionsDialog", lambda *a, **k: fake)
@@ -2113,7 +2114,11 @@ class TestSfxOptionsAndInfoDialogs:
                        key=lambda n: [s.lower() for s in n.split("_")]) \
             if os.path.isdir(MODULES_DIR) else []
         assert [dlg.cmb_mod.itemText(i) for i in range(dlg.cmb_mod.count())] == names
-        assert dlg.inp_7z.text() == os.path.join(APP_DIR, "3rdParty", "7z.exe")
+        from app.paths import resolve_path
+        assert resolve_path(dlg.inp_7z.text(), APP_DIR) == \
+            os.path.join(APP_DIR, "3rdParty", "7z.exe")
+        assert resolve_path(dlg.inp_upx_path.text(), APP_DIR) == \
+            os.path.join(APP_DIR, "3rdParty", "UPX", "upx.exe")
         # 逐控件操作
         dlg.chk_upx.setChecked(True)
         dlg.cmb_upx.setCurrentText("--brute")

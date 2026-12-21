@@ -15,6 +15,16 @@ PRESET_FIELDS = ["Name", "Title", "ExtractPathTitle", "ExtractTitle", "ExtractCa
 # 预置版本信息的字段（与 VersionInfo 数据类保持同构，存于 [VersionPreset] 节）
 VERSION_PRESET_FIELDS = [f.name for f in dataclasses.fields(VersionInfo)]
 
+# 预置版本信息默认值：本软件自身信息（用户在预置编辑器中保存后以其为准）。
+# 只预置与具体产物无关的身份字段；FileVersion/OriginalFileName 等按
+# 目标 exe 自动补全，避免预置值覆盖每个成品应有的独立信息。
+DEFAULT_VERSION_PRESET = {
+    "file_description": "7z SFX Builder",
+    "product_name": "7z SFX Builder",
+    "company_name": "by ICE.Q",
+    "legal_copyright": "Copyright © 2026 by ICE.Q",
+}
+
 
 class Settings:
     def __init__(self, ini_path: str):
@@ -79,6 +89,7 @@ class Settings:
         self.set("Main", "OverwriteSFX", 1)
         self.set("Main", "Lang", "Chinese")
         self.set("7-Zip", "Path", "")
+        self.set("7-Zip", "UPXPath", "")
         self.set("7-Zip", "Level", "Ultra")
         self.set("7-Zip", "Method", "LZMA2")
         self.set("7-Zip", "Dictionary", "64 MB")
@@ -103,6 +114,7 @@ class Settings:
             "overwrite_sfx": self.get("Main", "OverwriteSFX", "0") == "1",
             "lang": self.get("Main", "Lang", "Chinese"),
             "7z_path": self.get("7-Zip", "Path", ""),
+            "upx_path": self.get("7-Zip", "UPXPath", ""),
             "sz_level": self.get("7-Zip", "Level", "Ultra"),
             "sz_method": self.get("7-Zip", "Method", "LZMA2"),
             "sz_dict": self.get("7-Zip", "Dictionary", "64 MB"),
@@ -122,6 +134,7 @@ class Settings:
         self.set("Main", "OverwriteSFX", 1 if opts.get("overwrite_sfx") else 0)
         self.set("Main", "Lang", opts.get("lang", "Chinese"))
         self.set("7-Zip", "Path", opts.get("7z_path", ""))
+        self.set("7-Zip", "UPXPath", opts.get("upx_path", ""))
         self.set("7-Zip", "Level", opts.get("sz_level", "Ultra"))
         self.set("7-Zip", "Method", opts.get("sz_method", "LZMA2"))
         self.set("7-Zip", "Dictionary", opts.get("sz_dict", "64 MB"))
@@ -169,10 +182,21 @@ class Settings:
 
     # ---------- 预置版本信息（Py 版扩展，存于 [VersionPreset] 节） ----------
     def load_version_preset(self) -> VersionInfo:
-        """读取预置版本信息；未配置的字段为空串。"""
+        """读取预置版本信息；[VersionPreset] 节不存在时返回本软件默认预置。
+
+        节不存在 = 用户从未配置过，注入软件默认预置；节一旦存在（含全部
+        清空的情况），完全按保存值返回——这样用户清空默认预置后不会被
+        再次注入。
+        """
         vi = VersionInfo()
+        if self.cp.has_section("VersionPreset"):
+            values = {name: self.get("VersionPreset", name, "")
+                      for name in VERSION_PRESET_FIELDS}
+        else:
+            values = {**{n: "" for n in VERSION_PRESET_FIELDS},
+                      **DEFAULT_VERSION_PRESET}
         for name in VERSION_PRESET_FIELDS:
-            setattr(vi, name, self.get("VersionPreset", name, ""))
+            setattr(vi, name, values[name])
         return vi
 
     def save_version_preset(self, vi: VersionInfo) -> None:

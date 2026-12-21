@@ -2,7 +2,7 @@
 
 # 应用版本号单一来源：界面标题、打包 exe 的版本资源（build_exe.py）均由此派生，
 # 升版只改这一处。任何一段不得含数字 4（项目版本号规则）。
-APP_VERSION = "3.5.0.20"
+APP_VERSION = "3.5.0.21"
 
 LANG = {
     "zh": {
@@ -78,7 +78,7 @@ LANG = {
         "sfxinfo_trademarks": "法律商标", "sfxinfo_none": "该模块没有版本信息。",
         "sfxinfo_size": "文件大小：{} KB", "sfxinfo_translation": "语言代码页：{}",
         "sfxopt_upx_group": "用 UPX 压缩自解压模块", "sfxopt_use_upx": "用 UPX 压缩自解压模块",
-        "sfxopt_upx_ok": "随包 UPX 版本 {}，当前参数受支持。",
+        "sfxopt_upx_ok": "UPX 版本 {}，当前参数受支持。",
         "sfxopt_upx_missing": "未找到随包 UPX（3rdParty\\UPX\\upx.exe），构建时将跳过压缩步骤。",
         "sfxopt_upx_unsupported": "参数 {} 需要 UPX >= {}（当前版本过低，构建可能失败）",
         "sfxopt_mod_group": "自解压模块", "sfxopt_use_default_mod": "使用下列自解压模块（选中结果保存到配置.ini）",
@@ -261,6 +261,7 @@ LANG = {
         "msg_field_required": "必填字段不能为空！",
         "msg_module_info": "模块：{}\n大小：{} 字节", "msg_no_module": "未选择自解压模块。",
         "msg_help_missing": "文件不存在： {}", "opts_7z": "7z.exe 路径：",
+        "opts_upx_path": "UPX 路径：", "sfxopt_upx_path": "UPX 路径：",
         "opts_use_upx": "使用 UPX 压缩自解压文件", "opts_upx_cmd": "UPX 参数：",
         "gm_archive": "标志档案：", "status_ready": "就绪",
         "run_title_edit": "编辑运行程序", "del_title_edit": "编辑删除文件",
@@ -336,7 +337,7 @@ LANG = {
         "sfxinfo_trademarks": "Legal trademarks", "sfxinfo_none": "This module has no version info.",
         "sfxinfo_size": "File size: {} KB", "sfxinfo_translation": "Language codepage: {}",
         "sfxopt_upx_group": "Compress SFX module with UPX", "sfxopt_use_upx": "Compress SFX module with UPX",
-        "sfxopt_upx_ok": "Bundled UPX version {}; current parameters are supported.",
+        "sfxopt_upx_ok": "UPX version {}; current parameters are supported.",
         "sfxopt_upx_missing": "Bundled UPX not found (3rdParty\\UPX\\upx.exe); compression will be skipped during build.",
         "sfxopt_upx_unsupported": "Option {} requires UPX >= {} (current version is too old, build may fail)",
         "sfxopt_mod_group": "SFX module", "sfxopt_use_default_mod": "Use the SFX module below (saved to Settings.ini)",
@@ -504,6 +505,7 @@ LANG = {
         "msg_field_required": "Required field cannot be empty!",
         "msg_module_info": "Module: {}\nSize: {} bytes", "msg_no_module": "No SFX module selected.",
         "msg_help_missing": "File not found: {}", "opts_7z": "7z.exe path:",
+        "opts_upx_path": "UPX path:", "sfxopt_upx_path": "UPX path:",
         "opts_use_upx": "Compress SFX with UPX", "opts_upx_cmd": "UPX commands:",
         "gm_archive": "Flag profiles:", "status_ready": "Ready",
         "run_title_edit": "Edit Run Program", "del_title_edit": "Edit Delete File",

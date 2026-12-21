@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.language import TR
-from ui.icons import get_icon
+from app.paths import display_path, resolve_path
 from ui.widgets import PathInput
 
 OPT_CHECKS = [
@@ -59,16 +59,17 @@ class OptionsDialog(QDialog):
         self._initial_lang = LANG_ITEMS[idx][1]
         lay_p.addRow(QLabel(TR("opts_lang")), self.cmb_lang)
         # 7z.exe 路径（留空即由 SFXBuilder 使用 app_dir/3rdParty/7z.exe）。
-        # 界面默认带入随包路径，直观展示实际使用的程序；保存时若与随包路径
-        # 一致则归一化为空串（main_window.on_options），不写死绝对路径。
+        # 界面按「相对主程序目录」简洁展示实际使用的程序；保存时还原为
+        # 绝对路径，等于随包路径则归一化为空串（main_window.on_options）。
         self.inp_7z = PathInput(mode="file", filters=TR("filter_exe"))
-        self.inp_7z.setText(opts.get("7z_path", "") or self._bundled_7z())
+        self.inp_7z.setText(display_path(
+            opts.get("7z_path", "") or self._bundled_7z(), self._app_dir()))
         lay_p.addRow(TR("opts_7z"), self.inp_7z)
-        # 预置版本信息入口：编辑随包默认版本信息（打开文件时自动带入）
-        self.btn_verpreset = QPushButton(TR("opts_verpreset"))
-        self.btn_verpreset.setIcon(get_icon("shield_check", 16))
-        self.btn_verpreset.clicked.connect(self.on_version_preset)
-        lay_p.addRow(self.btn_verpreset)
+        # UPX 路径：与 7z.exe 同语义（空 = 随包 3rdParty/UPX/upx.exe）
+        self.inp_upx_path = PathInput(mode="file", filters=TR("filter_exe"))
+        self.inp_upx_path.setText(display_path(
+            opts.get("upx_path", "") or self._bundled_upx(), self._app_dir()))
+        lay_p.addRow(TR("opts_upx_path"), self.inp_upx_path)
         lay.addWidget(grp_prog)
 
         grp_sfx = QGroupBox(TR("opts_grp_sfx"))
@@ -95,19 +96,24 @@ class OptionsDialog(QDialog):
         lay.addWidget(box)
         self.options: dict | None = None
 
-    def _bundled_7z(self) -> str:
-        """随包 7z.exe 路径（无主窗口时按当前目录兜底）。"""
+    def _app_dir(self) -> str:
+        """主程序目录（无主窗口时按当前目录兜底）。"""
         app_dir = getattr(self.window(), "app_dir", "") if self.window() else ""
-        return os.path.join(app_dir or os.getcwd(), "3rdParty", "7z.exe")
+        return app_dir or os.getcwd()
 
-    def on_version_preset(self):
-        """打开预置版本信息编辑器（保存到 Settings.ini [VersionPreset]）。"""
-        from ui.dialogs.version_preset_dialog import VersionPresetDialog
-        VersionPresetDialog.edit(self, self.settings)
+    def _bundled_7z(self) -> str:
+        """随包 7z.exe 路径。"""
+        return os.path.join(self._app_dir(), "3rdParty", "7z.exe")
+
+    def _bundled_upx(self) -> str:
+        """随包 upx.exe 路径。"""
+        return os.path.join(self._app_dir(), "3rdParty", "UPX", "upx.exe")
 
     def accept(self):
         self.options = {attr: chk.isChecked() for attr, chk in self.checks.items()}
-        self.options["7z_path"] = self.inp_7z.text()
+        self.options["7z_path"] = resolve_path(self.inp_7z.text(), self._app_dir())
+        self.options["upx_path"] = resolve_path(self.inp_upx_path.text(),
+                                                self._app_dir())
         self.options["upx_commands"] = self.inp_upx.text()
         selected = self.cmb_lang.currentData() or "Chinese"
         self.options["lang"] = selected
