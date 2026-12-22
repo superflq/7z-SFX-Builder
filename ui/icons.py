@@ -1,8 +1,9 @@
-"""内联 SVG 图标集（语义化彩色风格）。
+"""内联 SVG 图标集（调用方单色覆盖）。
 
 设计原则：
-- 每个图标有专属默认色（文件夹=琥珀、保存=蓝、删除=红、测试=绿、生成=橙……），
-  打破此前"全部蓝色"的单色单调感；同时保持线性描边风格与主题统一。
+- 图标本体仍带语义默认色（文件夹=琥珀、保存=蓝、删除=红……），但界面装配层
+  统一用 ICON_INK / ICON_INK_STRONG 显式传色覆盖，实现工具栏/页签/按钮的单色
+  墨色风格（详见下方常量说明）。
 - 保留 get_icon(name, size, color) 的 color 覆盖能力：调用方显式传色时（如
   蓝底主按钮要白色图标）按传入色渲染，兼容性不受影响。
 - 纯内联 SVG + QSvgRenderer 渲染，不依赖外部资源，onefile 打包安全。
@@ -12,6 +13,13 @@ from __future__ import annotations
 from PySide6.QtCore import QByteArray, Qt
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
+
+from ui.theme import ACCENT_INK, TEXT as ICON_INK_STRONG, TEXT_SUB as ICON_INK
+
+# 单色化图标墨色（单一来源 = ui.theme 文字色，调用方以 get_icon(name, size, color) 覆盖）：
+# - ICON_INK        #545c6a：工具栏 / 页签 / 列表操作等普通图标
+# - ICON_INK_STRONG #1f2430：总览页动作按钮等需要更重墨色的图标
+# - ACCENT_INK      #1d4ed8：唯一例外「生成自解压」强调图标
 
 
 def svg_to_icon(svg: str, size: int = 20, color: str | None = None) -> QIcon:

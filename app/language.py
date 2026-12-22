@@ -2,7 +2,7 @@
 
 # 应用版本号单一来源：界面标题、打包 exe 的版本资源（build_exe.py）均由此派生，
 # 升版只改这一处。任何一段不得含数字 4（项目版本号规则）。
-APP_VERSION = "3.6.0.0"
+APP_VERSION = "3.6.0.1"
 
 LANG = {
     "zh": {
@@ -26,6 +26,16 @@ LANG = {
         "tab_main": "基本设置", "tab_titletext": "标题设置", "tab_dialogs": "对话框",
         "tab_run": "运行", "tab_delete": "删除", "tab_shortcuts": "快捷方式",
         "tab_env": "环境设置", "tab_output": "配置脚本", "tab_sfxfile": "文件总览",
+        # 页签 ToolTip（长说明收进悬浮提示）
+        "tab_sfxfile_tip": "文件总览：设置自解压文件的输出路径、压缩包、模块与图标，并生成 SFX。",
+        "tab_main_tip": "基本设置：替换/安装模式、解压路径、图形界面标志与数字微调。",
+        "tab_titletext_tip": "标题设置：自定义解压向导各窗口的标题与提示文本。",
+        "tab_dialogs_tip": "对话框：编辑开始说明、路径说明等 6 类界面文本。",
+        "tab_run_tip": "运行：解压完成后自动运行的程序及参数。",
+        "tab_delete_tip": "删除：解压完成后需要删除的文件或文件夹。",
+        "tab_shortcuts_tip": "快捷方式：在桌面、开始菜单等位置创建快捷方式。",
+        "tab_env_tip": "环境设置：解压时创建的环境变量。",
+        "tab_output_tip": "配置脚本：只读预览当前生成的 7z SFX 配置脚本，可复制。",
         # 主菜单页
         "grp_overwrite": "替换模式：",
         "om_all": "全部（默认）", "om_skip": "跳过已有文件", "om_old": "仅替换旧文件",
@@ -95,6 +105,7 @@ LANG = {
         "dialog_empty_hint": "在此输入「{0}」的内容。\n左侧可切换不同分类；留空则使用程序默认值。",
         "list_empty_hint": "暂无条目。点击左侧「添加」按钮开始。",
         "output_lines": "共 {} 行",
+        "output_placeholder": "生成 SFX 后此处显示配置脚本预览",
         "shc_grp_main": "目标",
         "shc_grp_icon": "图标",
         # GUIFlags
@@ -291,6 +302,16 @@ LANG = {
         "tab_main": "General", "tab_titletext": "Title", "tab_dialogs": "Dialogs",
         "tab_run": "Run", "tab_delete": "Delete", "tab_shortcuts": "Shortcuts",
         "tab_env": "Environment", "tab_output": "Config Script", "tab_sfxfile": "Files",
+        # Tab tooltips (long descriptions)
+        "tab_sfxfile_tip": "Files overview: set the SFX output path, archive, module and icon, then build the SFX.",
+        "tab_main_tip": "General: overwrite/install modes, install path, GUI flags and numeric tweaks.",
+        "tab_titletext_tip": "Title: customize titles and texts of the extraction wizard windows.",
+        "tab_dialogs_tip": "Dialogs: edit the 6 categories of UI texts (begin prompt, path text, ...).",
+        "tab_run_tip": "Run: programs to execute automatically after extraction.",
+        "tab_delete_tip": "Delete: files or folders to remove after extraction.",
+        "tab_shortcuts_tip": "Shortcuts: create shortcuts on the desktop, start menu, etc.",
+        "tab_env_tip": "Environment: environment variables created during extraction.",
+        "tab_output_tip": "Config Script: read-only preview of the generated 7z SFX config, with copy support.",
         "grp_overwrite": "Overwrite mode:",
         "om_all": "All (default)", "om_skip": "Skip existing files", "om_old": "Overwrite if older",
         "grp_install": "Install mode:",
@@ -353,6 +374,7 @@ LANG = {
         "dialog_empty_hint": "Enter the text for \"{0}\" here.\nSwitch categories on the left; leave empty to use defaults.",
         "list_empty_hint": "No entries yet. Click \"Add\" on the left to begin.",
         "output_lines": "{} lines",
+        "output_placeholder": "Config script preview appears here after building the SFX",
         "shc_grp_main": "Target",
         "shc_grp_icon": "Icon",
         "gm_title": "Edit GUI / Misc flags",

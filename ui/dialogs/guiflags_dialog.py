@@ -76,7 +76,7 @@ class GuiFlagsDialog(QDialog):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         inner = QWidget()
         lay = QVBoxLayout(inner)
-        lay.setContentsMargins(4, 4, 4, 4)
+        lay.setContentsMargins(16, 16, 16, 12)
 
         # 15 项 GUIFlags（两列网格，降低窗口高度）。
         # 注意排布方向：必须「两列 × 8 行」（i//2 行、i%2 列）；

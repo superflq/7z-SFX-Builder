@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 from app.config_builder import SFXProject
 from app.language import TR
 from app.sfx_maker import _7z_args
-from ui.icons import get_icon
+from ui.icons import ICON_INK, get_icon
 
 
 class ArchiveEditDialog(QDialog):
@@ -52,7 +52,7 @@ class ArchiveEditDialog(QDialog):
         path_row.addWidget(self.inp_archive, 1)
         btn_open = QPushButton()
         btn_open.setObjectName("iconBtn")
-        btn_open.setIcon(get_icon("folder_open", 16))
+        btn_open.setIcon(get_icon("folder_open", 16, ICON_INK))
         btn_open.setToolTip(TR("btn_open_mainpath"))
         btn_open.clicked.connect(self._open_main_path)
         path_row.addWidget(btn_open)

@@ -121,9 +121,17 @@ class TestUiBadgesAndDrop(unittest.TestCase):
         self.addCleanup(self.win.deleteLater)
 
     def test_sfx_tab_has_no_validation_badge(self):
-        """页签只显示基础图标：缺配置时也不叠加校验红点（用户要求去掉）。"""
-        from ui.icons import get_icon
-        base_img = get_icon("package", 16).pixmap(16, 16).toImage()
+        """页签只显示基础图标：缺配置时也不叠加校验红点（用户要求去掉）。
+
+        v3.6 单色化后页签图标颜色随选中态变化（选中 ACCENT_INK / 未选中
+        ICON_INK），断言改为按当前选中态取同色基准图，核心意图不变：
+        纯基础图标、无徽标点叠加。
+        """
+        from ui.icons import ACCENT_INK, ICON_INK, get_icon
+        base_img = get_icon(
+            "package", 16,
+            ACCENT_INK if self.win.tabwidget.currentIndex() == 0 else ICON_INK,
+        ).pixmap(16, 16).toImage()
         self.win.apply_all()
         # 全新工程缺压缩包/待打包文件/输出路径，但页签仍是纯基础图标
         self.assertEqual(self.win.tabwidget.tabIcon(0).pixmap(16, 16).toImage(),

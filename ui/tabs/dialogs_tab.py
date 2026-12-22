@@ -41,7 +41,7 @@ class TabDialogs(BaseTab):
         card = QWidget()
         card.setObjectName("card")
         card_lay = QVBoxLayout(card)
-        card_lay.setContentsMargins(10, 10, 10, 10)
+        card_lay.setContentsMargins(16, 16, 16, 16)
         self.edit = QPlainTextEdit()
         self.edit.setPlaceholderText(TR("dialog_empty_hint", TR(DIALOG_FIELDS[0][1])))
         self.edit.textChanged.connect(self._on_text_changed)

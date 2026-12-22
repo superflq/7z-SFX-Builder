@@ -22,7 +22,8 @@ from ui.dialogs import (
     AboutDialog, OptionsDialog, PresetManagerDialog,
 )
 from ui.dialogs.misc_dialogs import BuildProgressDialog, ERROR_TEXT
-from ui.icons import get_icon
+from ui.icons import ICON_INK, get_icon
+from ui.theme import ACCENT_INK
 from ui.tabs import (
     TabDelete, TabDialogs, TabEnv, TabMain, TabOutput, TabRun, TabSfxFile,
     TabShortcuts, TabTitleText,
@@ -107,8 +108,9 @@ class MainWindow(QMainWindow):
         self.tab_sfx.ext_cfg_changed.connect(self.on_ext_cfg_changed)
 
     def _build_actions(self):
-        def act(icon, key, slot, shortcut=None):
-            a = QAction(get_icon(icon, 20), TR(key), self)
+        def act(icon, key, slot, shortcut=None, color=ICON_INK):
+            # 工具栏图标统一单色墨（ICON_INK）；唯一例外「生成自解压」用强调蓝
+            a = QAction(get_icon(icon, 20, color), TR(key), self)
             if shortcut:
                 a.setShortcut(shortcut)
             a.triggered.connect(slot)
@@ -120,7 +122,8 @@ class MainWindow(QMainWindow):
         self.act_close = act("close", "tb_close", self.on_close_file)
         self.act_preset = act("preset", "tb_preset", self.on_preset_manager)
         self.act_verpreset = act("shield_check", "tb_verpreset", self.on_version_preset)
-        self.act_makesfx = act("sfx", "tb_makesfx", self.start_build, "Ctrl+B")
+        self.act_makesfx = act("sfx", "tb_makesfx", self.start_build, "Ctrl+B",
+                               color=ACCENT_INK)
         self.act_opts = act("options", "tb_opts", self.on_options)
         self.actions_toolbar = [self.act_open, self.act_save, self.act_saveas,
                                 self.act_close, self.act_preset, self.act_verpreset,
@@ -135,27 +138,27 @@ class MainWindow(QMainWindow):
         # 文件
         m_file = mb.addMenu(TR("menu_file"))
         m_file.addAction(self.act_open)
-        self.act_reload = QAction(get_icon("reset", 16), TR("mi_reload"), self)
+        self.act_reload = QAction(get_icon("reset", 16, ICON_INK), TR("mi_reload"), self)
         self.act_reload.triggered.connect(self.on_reload)
         m_file.addAction(self.act_reload)
         m_file.addAction(self.act_save)
-        self.act_saveas_menu = QAction(get_icon("saveas", 16), TR("mi_saveas"), self)
+        self.act_saveas_menu = QAction(get_icon("saveas", 16, ICON_INK), TR("mi_saveas"), self)
         self.act_saveas_menu.triggered.connect(self.on_save_as)
         m_file.addAction(self.act_saveas_menu)
-        self.act_close_menu = QAction(get_icon("close", 16), TR("mi_close"), self)
+        self.act_close_menu = QAction(get_icon("close", 16, "#b91c1c"), TR("mi_close"), self)
         self.act_close_menu.triggered.connect(self.on_close_file)
         m_file.addAction(self.act_close_menu)
-        self.mru_menu = m_file.addMenu(get_icon("up", 16), TR("mi_mru"))
+        self.mru_menu = m_file.addMenu(get_icon("up", 16, ICON_INK), TR("mi_mru"))
         m_file.addSeparator()
-        act_exit = QAction(get_icon("close", 16), TR("mi_exit"), self)
+        act_exit = QAction(get_icon("close", 16, "#b91c1c"), TR("mi_exit"), self)
         act_exit.triggered.connect(self.close)
         m_file.addAction(act_exit)
         # 设置（顺序：选项 → 语言 → 预置配置管理 → 预置版本信息）
         m_sets = mb.addMenu(TR("menu_sets"))
-        act_opts2 = QAction(get_icon("options", 16), TR("mi_options"), self)
+        act_opts2 = QAction(get_icon("options", 16, ICON_INK), TR("mi_options"), self)
         act_opts2.triggered.connect(self.on_options)
         m_sets.addAction(act_opts2)
-        m_lang = m_sets.addMenu(get_icon("swap", 16), TR("mi_lang"))
+        m_lang = m_sets.addMenu(get_icon("swap", 16, ICON_INK), TR("mi_lang"))
         self.act_lang_zh = QAction("中文", m_lang, checkable=True)
         self.act_lang_en = QAction("English", m_lang, checkable=True)
         opts = self.settings.load_main()
@@ -165,28 +168,28 @@ class MainWindow(QMainWindow):
         self.act_lang_en.triggered.connect(lambda: self.on_switch_lang("English"))
         m_lang.addAction(self.act_lang_zh)
         m_lang.addAction(self.act_lang_en)
-        act_preset2 = QAction(get_icon("preset", 16), TR("mi_preset_mgr"), self)
+        act_preset2 = QAction(get_icon("preset", 16, ICON_INK), TR("mi_preset_mgr"), self)
         act_preset2.triggered.connect(self.on_preset_manager)
         m_sets.addAction(act_preset2)
-        act_verpreset2 = QAction(get_icon("shield_check", 16), TR("mi_verpreset"), self)
+        act_verpreset2 = QAction(get_icon("shield_check", 16, ICON_INK), TR("mi_verpreset"), self)
         act_verpreset2.triggered.connect(self.on_version_preset)
         m_sets.addAction(act_verpreset2)
         # 帮助（语言自适应：跟随当前界面语言打开对应 CHM 文档）
         m_help = mb.addMenu(TR("menu_help"))
-        act_help = QAction(get_icon("info", 16), TR("mi_help"), self)
+        act_help = QAction(get_icon("info", 16, ICON_INK), TR("mi_help"), self)
         act_help.triggered.connect(self.on_open_help)
         m_help.addAction(act_help)
-        act_site = QAction(get_icon("folder_open", 16), TR("mi_site"), self)
+        act_site = QAction(get_icon("folder_open", 16, ICON_INK), TR("mi_site"), self)
         act_site.triggered.connect(lambda: webbrowser.open(SITE_URL))
         m_help.addAction(act_site)
-        m_3rd = m_help.addMenu(get_icon("package", 16), TR("mi_3rd"))
-        act_mod = QAction(get_icon("compress", 16), TR("mi_sfxmod"), self)
+        m_3rd = m_help.addMenu(get_icon("package", 16, ICON_INK), TR("mi_3rd"))
+        act_mod = QAction(get_icon("compress", 16, ICON_INK), TR("mi_sfxmod"), self)
         act_mod.triggered.connect(lambda: self.on_open_folder(
             os.path.join(self.app_dir, "3rdParty", "Modules")))
         # UPX 已并入 3rdParty 根目录（upx.exe），不再有独立目录，菜单仅保留模块项
         m_3rd.addAction(act_mod)
         m_help.addSeparator()
-        act_about = QAction(get_icon("info", 16), TR("mi_about"), self)
+        act_about = QAction(get_icon("info", 16, ICON_INK), TR("mi_about"), self)
         act_about.triggered.connect(self.on_about)
         m_help.addAction(act_about)
 
@@ -239,8 +242,14 @@ class MainWindow(QMainWindow):
                 "tab_run", "tab_delete", "tab_shortcuts", "tab_env",
                 "tab_output")
         self._tab_base_icons = [tab_icons[k] for k in keys]
-        for tab, key in zip(self.tabs_widgets, keys):
-            self.tabwidget.addTab(tab, get_icon(tab_icons[key], 16), TR(key))
+        for i, (tab, key) in enumerate(zip(self.tabs_widgets, keys)):
+            # 页签图标默认单色墨；选中态由 _refresh_tab_icons 染强调蓝
+            self.tabwidget.addTab(tab, get_icon(tab_icons[key], 16, ICON_INK), TR(key))
+            # 页签长说明收进悬浮提示（不占标签栏空间）
+            self.tabwidget.tabBar().setTabToolTip(i, TR(key + "_tip"))
+        # 选中页签图标跟随切换染色（与 QSS 下划线指示条同语义）
+        self.tabwidget.currentChanged.connect(self._refresh_tab_icons)
+        self._refresh_tab_icons()
         self.setCentralWidget(self.tabwidget)
 
     def _fit_window_size(self):
@@ -341,15 +350,18 @@ class MainWindow(QMainWindow):
         basic, _ = build_config(self.project)
         self.tab_output.set_text(basic)
 
-    def _update_tab_badges(self):
-        """兼容旧入口：页签只显示同源基础图标，不再叠加校验红/黄点。
+    def _refresh_tab_icons(self, *_):
+        """页签图标刷新：未选中 = 单色墨 ICON_INK，选中 = 强调蓝 ACCENT_INK。
 
-        原「实时校验徽标」会在缺配置时给页签右下角叠红点，用户反馈干扰视觉；
-        保留本方法供外部调用以保持向后兼容，但只恢复纯基础图标。
+        兼容旧入口：页签只显示同源基础图标，不再叠加校验红/黄点（用户反馈
+        红点干扰视觉）；刷新时机不变（装配后、页签切换时及外部调用）。
         """
-        from ui.icons import get_icon
         for i, name in enumerate(self._tab_base_icons):
-            self.tabwidget.setTabIcon(i, get_icon(name, 16))
+            color = ACCENT_INK if self.tabwidget.currentIndex() == i else ICON_INK
+            self.tabwidget.setTabIcon(i, get_icon(name, 16, color))
+
+    # 向后兼容：旧名称（校验徽标时代入口）仍指向同一实现
+    _update_tab_badges = _refresh_tab_icons
 
     def _reset_project(self):
         fresh = SFXProject()

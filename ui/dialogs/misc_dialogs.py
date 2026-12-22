@@ -124,8 +124,8 @@ class BuildProgressDialog(QDialog):
 
     @staticmethod
     def _icon(name):
-        from ui.icons import get_icon
-        return get_icon(name, 16)
+        from ui.icons import ICON_INK, get_icon
+        return get_icon(name, 16, ICON_INK)
 
     def append_log(self, key: str, kind: int, extra: str):
         step = self.bar.value() + 1 if kind == 0 else self.bar.value()

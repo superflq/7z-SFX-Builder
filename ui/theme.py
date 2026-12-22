@@ -84,6 +84,7 @@ BG = "#f5f6fa"
 SURFACE = "#ffffff"
 BORDER = "#e2e5ec"
 BORDER_STRONG = "#c7cede"    # hover / 焦点边框
+HAIRLINE = "#eef0f5"         # 表格行线 / 分隔细线（比 BORDER 更浅的半档）
 TEXT = "#1f2430"
 TEXT_SUB = "#545c6a"         # WCAG AA 达标：on 白 4.86:1 / on 卡片 #fbfcff 4.75:1（原 #6b7280 仅 3.84:1）
 TEXT_MUTED = "#545c6a"       # 占位符 / 禁用文字；on 白 4.86:1（原 #9aa2b1 仅 2.32:1）
@@ -110,7 +111,7 @@ ACCENT_EDGE = "#1741b0"          # 按钮下缘描边，强化体积（基础色
 CARD_GRAD_TOP = "#ffffff"
 CARD_GRAD_BOT = "#fbfcff"
 BAR_GRAD_TOP = "#ffffff"
-BAR_GRAD_BOT = "#f7f8fb"
+BAR_GRAD_BOT = "#f2f4f8"
 TITLE_INK = "#334155"            # 分组标题柔化，减少纯黑的生硬感
 
 QSS = f"""
@@ -384,7 +385,8 @@ QDialogButtonBox QPushButton {{
 }}
 QLabel#iconPreview {{
     background: #fafbfd;
-    border: 1px dashed {BORDER_STRONG};
+    /* 虚线仅保留在拖放/预览占位这一种场景 */
+    border: 1px dashed #d5dae4;
     border-radius: 6px;
 }}
 
@@ -413,8 +415,9 @@ QToolButton#iconBtn {{
     font-size: 14px;
 }}
 QToolButton#iconBtn:hover {{
-    background: {ACCENT_SOFT};
-    border-color: {BORDER_STRONG};
+    /* 浅灰 hover + 蓝描边：避免大面积浅蓝 hover；checked 态仍用 #dbe4f8 */
+    background: #f2f4f8;
+    border-color: {ACCENT};
 }}
 QToolButton#iconBtn:checked {{
     background: #dbe4f8;
@@ -446,7 +449,7 @@ QMenuBar::item:selected {{
 }}
 QMenu {{
     background: {SURFACE};
-    border: 1px solid {BORDER};
+    border: 1px solid {BORDER_STRONG};
     border-radius: 8px;
     padding: 5px;
 }}
@@ -515,7 +518,7 @@ QTreeView::item, QListView::item {{
 }}
 QTableView::item {{
     padding: 7px 10px;             /* 增大行高，缓解密集表格的阅读疲劳 */
-    border-bottom: 1px solid #f0f2f6;
+    border-bottom: 1px solid {HAIRLINE};
 }}
 QTreeView::item:selected, QListView::item:selected, QTableView::item:selected {{
     background: {ACCENT_SOFT};

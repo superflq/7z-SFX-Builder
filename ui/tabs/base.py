@@ -161,7 +161,7 @@ class ListTabBase(BaseTab):
             hint = QTableWidgetItem(TR("list_empty_hint"))
             hint.setFlags(Qt.NoItemFlags)  # 不可选，避免误触编辑/删除
             hint.setTextAlignment(Qt.AlignCenter)
-            hint.setForeground(QColor("#9aa2b1"))
+            hint.setForeground(QColor("#6b7280"))
             self.table.setItem(0, 0, hint)
             return
         self.table.clearSpans()   # 清除空状态合并行

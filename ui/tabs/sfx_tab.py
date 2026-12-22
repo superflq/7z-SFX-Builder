@@ -12,8 +12,9 @@ from PySide6.QtWidgets import (
 
 from app.language import TR
 from app.paths import display_path, resolve_path
-from ui.icons import get_icon
+from ui.icons import ICON_INK_STRONG, get_icon
 from ui.tabs.base import BaseTab
+from ui.theme import HAIRLINE
 
 
 class TabSfxFile(BaseTab):
@@ -52,14 +53,14 @@ class TabSfxFile(BaseTab):
         scroll.setWidget(body)
         root.addWidget(scroll, 1)
         col = QVBoxLayout(body)
-        col.setContentsMargins(12, 12, 12, 10)
+        col.setContentsMargins(12, 12, 12, 12)
         col.setSpacing(10)
 
         # ---------- 自解压文件组 ----------
         grp = QGroupBox(TR("grp_sfxfile"))
         form = QVBoxLayout(grp)
         form.setContentsMargins(12, 6, 12, 10)
-        form.setSpacing(6)
+        form.setSpacing(8)   # 行间距 8：上下各 8 + 1px 细线 ≈ 16px 模块间隔
 
         # ① 自解压文件输出路径（第一个）
         g1 = self._module_grid(form)
@@ -122,28 +123,31 @@ class TabSfxFile(BaseTab):
         self.icon_preview.setFixedSize(52, 52)
         self.icon_preview.setAlignment(Qt.AlignCenter)
         self.icon_preview.setObjectName("iconPreview")
-        g4.addWidget(self.icon_preview, 1, 3)
+        # 居中对齐到按钮列：52×52 方块与同列按钮视觉居中
+        g4.addWidget(self.icon_preview, 1, 3,
+                     Qt.AlignHCenter | Qt.AlignVCenter)
         self.inp_icon.textChanged.connect(self._update_icon_preview)
         col.addWidget(grp, 1)
 
         # ---------- 动作按钮 + 当前配置脚本（不随滚动，固定在底部） ----------
         fixed = QVBoxLayout()
-        fixed.setContentsMargins(4, 8, 4, 4)
+        fixed.setContentsMargins(12, 12, 12, 8)
         fixed.setSpacing(8)
         btn_row = QHBoxLayout()
         btn_opts = QPushButton()
         btn_opts.setText(TR("btn_sfx_options"))
-        btn_opts.setIcon(get_icon("options", 16))
+        btn_opts.setIcon(get_icon("options", 16, ICON_INK_STRONG))
         btn_opts.clicked.connect(self.on_sfx_options)
         btn_ver = QPushButton(TR("btn_edit_version"))
-        btn_ver.setIcon(get_icon("shield_check", 16))
+        btn_ver.setIcon(get_icon("shield_check", 16, ICON_INK_STRONG))
         btn_ver.clicked.connect(self.on_edit_version)
         btn_make = QPushButton(TR("btn_make_sfx"))
         btn_make.setObjectName("primary")
         btn_make.setMinimumWidth(160)
         btn_make.setMinimumHeight(34)
-        # 生成 SFX 用醒目的独立图标（package：立体箱体 + 提取箭头，加粗描边）
-        btn_make.setIcon(get_icon("package", 20))
+        # 生成 SFX 用醒目的独立图标（package：立体箱体 + 提取箭头，加粗描边）；
+        # 蓝底 primary 主按钮上用白色图标。
+        btn_make.setIcon(get_icon("package", 20, "#ffffff"))
         btn_make.setIconSize(QSize(20, 20))
         btn_make.clicked.connect(self.make_requested.emit)
         btn_row.addWidget(btn_opts)
@@ -180,16 +184,17 @@ class TabSfxFile(BaseTab):
 
     @staticmethod
     def _dash_separator() -> QFrame:
-        """模块之间的虚线分隔，把 4 个路径模块清晰切开。
+        """模块之间的分隔线，把 4 个路径模块清晰切开。
 
-        2px 深色虚线（原 1px 浅灰过淡，用户反馈看不清分隔）。
+        1px 实线 HAIRLINE（原 2px 深色虚线退役：靠间距 + 极浅线即可分层，
+        与表格行线同一档灰阶，视觉更安静）。
         """
         line = QFrame()
         line.setFrameShape(QFrame.HLine)
         line.setFrameShadow(QFrame.Plain)
-        line.setFixedHeight(2)
+        line.setFixedHeight(1)
         line.setStyleSheet(
-            "QFrame { border: none; border-top: 2px dashed #a3b0c4; }")
+            "QFrame { border: none; border-top: 1px solid %s; }" % HAIRLINE)
         return line
 
     @classmethod
@@ -229,10 +234,15 @@ class TabSfxFile(BaseTab):
 
     def _tool_btn(self, icon: str, tip_key: str,
                   short_key: str | None = None) -> QToolButton:
-        """彩色图标按钮：默认仅图标；传 short_key 则显示 2 字短标签。"""
+        """总览页动作图标按钮：默认仅图标；传 short_key 则显示 2 字短标签。
+
+        图标统一重墨 ICON_INK_STRONG（动作语义靠形状+ToolTip 表达）；
+        危险语义（delete）例外用 DANGER 红墨。
+        """
         b = QToolButton()
         b.setObjectName("iconBtn")
-        b.setIcon(get_icon(icon, 28))
+        color = "#b91c1c" if icon == "delete" else ICON_INK_STRONG
+        b.setIcon(get_icon(icon, 28, color))
         b.setIconSize(QSize(28, 28))
         b.setToolTip(TR(tip_key))
         if short_key:

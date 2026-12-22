@@ -8,9 +8,9 @@ from PySide6.QtWidgets import (
 )
 
 from app.language import TR
-from ui.icons import get_icon
+from ui.icons import ICON_INK, get_icon
 from ui.tabs.base import BaseTab
-from ui.widgets import PathInput, VarInsertButton
+from ui.widgets import PathInput, VarInsertButton, card
 
 
 class TabMain(BaseTab):
@@ -34,7 +34,7 @@ class TabMain(BaseTab):
         root.addWidget(scroll, 1)
         root = QVBoxLayout(body)
         root.setContentsMargins(12, 12, 12, 12)
-        root.setSpacing(10)
+        root.setSpacing(12)
 
         # 替换模式 / 安装模式 两组单选
         modes = QHBoxLayout()
@@ -63,6 +63,8 @@ class TabMain(BaseTab):
         # 表单：标签列统一对齐（解压路径 / GUIFlags / 复选+数字微调 同一 QFormLayout）
         form = QFormLayout()
         form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        # 字段随卡片宽度拉伸：输入行在窄窗口下不提前截断
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
 
         # 解压路径 + 临时模式
         self.inp_path = PathInput(mode="dir")
@@ -70,7 +72,7 @@ class TabMain(BaseTab):
         path_w = QWidget()
         path_row = QHBoxLayout(path_w)
         path_row.setContentsMargins(0, 0, 0, 0)
-        path_row.setSpacing(6)
+        path_row.setSpacing(8)
         path_row.addWidget(self.inp_path, 1)
         path_row.addWidget(VarInsertButton(self.inp_path.edit))
         self.chk_temp = QCheckBox(TR("chk_tempmode"))
@@ -83,17 +85,19 @@ class TabMain(BaseTab):
         flags_w = QWidget()
         flags_row = QHBoxLayout(flags_w)
         flags_row.setContentsMargins(0, 0, 0, 0)
-        flags_row.setSpacing(6)
+        flags_row.setSpacing(8)
         self.inp_gf = QLineEdit()
+        self.inp_gf.setMinimumHeight(28)   # 与复选框/下拉同行基线一致
         self._hook(self.inp_gf.textChanged)
         flags_row.addWidget(self.inp_gf, 1)
         self.inp_mf = QLineEdit()
+        self.inp_mf.setMinimumHeight(28)
         self.inp_mf.setPlaceholderText(TR("lbl_miscflags").rstrip("：:"))
         self._hook(self.inp_mf.textChanged)
         flags_row.addWidget(self.inp_mf, 1)
         btn_flags = QPushButton()
         btn_flags.setObjectName("iconBtn")
-        btn_flags.setIcon(get_icon("options", 18))
+        btn_flags.setIcon(get_icon("options", 18, ICON_INK))
         btn_flags.setToolTip(TR("gm_title"))
         btn_flags.clicked.connect(self.on_flags_dialog)
         flags_row.addWidget(btn_flags)
@@ -113,6 +117,7 @@ class TabMain(BaseTab):
             spin = QSpinBox()
             spin.setRange(lo, hi)
             spin.setFixedWidth(90)
+            spin.setFixedHeight(26)   # 与输入框/复选框同行基线一致
             spin.setAlignment(Qt.AlignRight)
             spin.setEnabled(False)
             self._hook(spin.valueChanged)
@@ -127,7 +132,13 @@ class TabMain(BaseTab):
         form.addRow(self.chk_xpw, self.spin_xpw)
         self.chk_vns, self.spin_vns = _num_row("chk_vns", 0, 1)
         form.addRow(self.chk_vns, self.spin_vns)
-        root.addLayout(form)
+        # 复选框/数字微调区包进卡片：与上半部两张分组卡片视觉成组
+        form_host = QWidget()
+        form_lay = QVBoxLayout(form_host)
+        form_lay.setContentsMargins(0, 0, 0, 0)
+        form_lay.setSpacing(8)
+        form_lay.addLayout(form)
+        root.addWidget(card(form_host))
         root.addStretch(1)
 
     def on_flags_dialog(self):

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from ui.theme import ACCENT
-from ui.icons import get_icon
+from ui.icons import ICON_INK, get_icon
 from app.language import TR
 from app.paths import display_path, resolve_path
 
@@ -35,7 +35,7 @@ class VarInsertButton(QToolButton):
         super().__init__(parent)
         self.target = target
         self.setObjectName("iconBtn")
-        self.setIcon(get_icon("key", 16))
+        self.setIcon(get_icon("key", 16, ICON_INK))
         self.setToolTip(TR("var_insert_tip"))
         self.setPopupMode(QToolButton.InstantPopup)
         menu = QMenu(self)
@@ -78,18 +78,18 @@ class PathInput(QWidget):
         lay.addWidget(self.edit, 1)
         if extra_buttons:
             btn_key = QToolButton()
-            btn_key.setIcon(get_icon("key", 16))
+            btn_key.setIcon(get_icon("key", 16, ICON_INK))
             btn_key.setToolTip(TR("browse"))
             btn_key.clicked.connect(self.browse)
             lay.addWidget(btn_key)
             btn_info = QToolButton()
-            btn_info.setIcon(get_icon("info", 16, "#6b7280"))
+            btn_info.setIcon(get_icon("info", 16, ICON_INK))
             btn_info.setToolTip(TR("info"))
             btn_info.clicked.connect(lambda: info_callback() if info_callback else None)
             lay.addWidget(btn_info)
         self.btn = QPushButton(TR("browse"))
         self.btn.setObjectName("iconBtn")
-        self.btn.setIcon(get_icon("folder", 16))
+        self.btn.setIcon(get_icon("folder", 16, ICON_INK))
         self.btn.clicked.connect(self.browse)
         lay.addWidget(self.btn)
 
@@ -126,13 +126,13 @@ class ListButtons(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
         self.buttons = {}
-        # 「添加」是列表页唯一主操作（listPrimary 蓝底白字），其余统一中性灰图标；
-        # 危险操作由 QSS 的 danger 描边表达，不用彩色图标。
+        # 「添加」是列表页唯一主操作（listPrimary 蓝底白字），其余统一单色墨图标；
+        # 危险操作（删除）图标用红墨 + QSS danger 描边双重表达。
         spec = [("add", "add", "#ffffff", "listPrimary"),
-                ("edit", "edit", "#6b7280", ""),
-                ("delete", "delete", "#6b7280", "danger")]
+                ("edit", "edit", ICON_INK, ""),
+                ("delete", "delete", "#b91c1c", "danger")]
         if with_move:
-            spec += [("up", "up", "#6b7280", ""), ("down", "down", "#6b7280", "")]
+            spec += [("up", "up", ICON_INK, ""), ("down", "down", ICON_INK, "")]
         for key, icon, color, objname in spec:
             label_key = "btn_del" if key == "delete" else "btn_" + key
             b = QPushButton(f" {TR(label_key)}")
@@ -158,6 +158,6 @@ def card(widget: QWidget) -> QWidget:
     box = QWidget()
     box.setObjectName("card")
     lay = QVBoxLayout(box)
-    lay.setContentsMargins(16, 14, 16, 14)
+    lay.setContentsMargins(16, 16, 16, 16)
     lay.addWidget(widget)
     return box

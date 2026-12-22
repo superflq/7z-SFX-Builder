@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 
 from app.language import TR
 from app.paths import display_path, resolve_path
-from ui.icons import get_icon
+from ui.icons import ICON_INK, get_icon
 
 LEVELS = ["Store", "Fastest", "Fast", "Normal", "Maximum", "Ultra"]
 # 26.06 模块支持 LZMA/LZMA2/PPMd/BZip2/Deflate/Deflate64 打包方法
@@ -147,7 +147,7 @@ class SfxFileOptionsDialog(QDialog):
         mod_row.addWidget(self.cmb_mod, 1)
         btn_info = QPushButton()
         btn_info.setObjectName("iconBtn")
-        btn_info.setIcon(get_icon("info", 16))
+        btn_info.setIcon(get_icon("info", 16, ICON_INK))
         btn_info.setToolTip(TR("sfxinfo_title"))
         btn_info.clicked.connect(self._on_module_info)
         mod_row.addWidget(btn_info)
@@ -168,20 +168,20 @@ class SfxFileOptionsDialog(QDialog):
         p_row.addWidget(self.inp_7z, 1)
         btn_browse = QPushButton()
         btn_browse.setObjectName("iconBtn")
-        btn_browse.setIcon(get_icon("folder", 16))
+        btn_browse.setIcon(get_icon("folder", 16, ICON_INK))
         btn_browse.setToolTip(TR("browse"))
         btn_browse.clicked.connect(self._browse_7z)
         p_row.addWidget(btn_browse)
         btn_info_7z = QPushButton()
         btn_info_7z.setObjectName("iconBtn")
-        btn_info_7z.setIcon(get_icon("info", 16))
+        btn_info_7z.setIcon(get_icon("info", 16, ICON_INK))
         btn_info_7z.setToolTip(TR("sfxinfo_title"))
         btn_info_7z.clicked.connect(lambda: self._show_tool_info(self.inp_7z))
         p_row.addWidget(btn_info_7z)
         z7_lay.addLayout(p_row)
         cfg_row = QHBoxLayout()
         btn_cfg = QPushButton(TR("sfxopt_7z_cfg"))
-        btn_cfg.setIcon(get_icon("compress", 16))
+        btn_cfg.setIcon(get_icon("compress", 16, ICON_INK))
         btn_cfg.clicked.connect(self._on_zip_config)
         cfg_row.addWidget(btn_cfg)
         cfg_row.addStretch(1)
@@ -203,13 +203,13 @@ class SfxFileOptionsDialog(QDialog):
         upx_row.addWidget(self.inp_upx_path, 1)
         btn_browse_upx = QPushButton()
         btn_browse_upx.setObjectName("iconBtn")
-        btn_browse_upx.setIcon(get_icon("folder", 16))
+        btn_browse_upx.setIcon(get_icon("folder", 16, ICON_INK))
         btn_browse_upx.setToolTip(TR("browse"))
         btn_browse_upx.clicked.connect(self._browse_upx)
         upx_row.addWidget(btn_browse_upx)
         btn_info_upx = QPushButton()
         btn_info_upx.setObjectName("iconBtn")
-        btn_info_upx.setIcon(get_icon("info", 16))
+        btn_info_upx.setIcon(get_icon("info", 16, ICON_INK))
         btn_info_upx.setToolTip(TR("sfxinfo_title"))
         btn_info_upx.clicked.connect(lambda: self._show_tool_info(self.inp_upx_path))
         upx_row.addWidget(btn_info_upx)
